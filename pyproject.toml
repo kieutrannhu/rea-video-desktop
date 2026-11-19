@@ -29,6 +29,7 @@ dev = [
   "pyright>=1.1.380",
   "pytest>=8",
   "httpx>=0.27",                 # FastAPI TestClient
+  "pytest-playwright>=0.5",
 ]
 
 [build-system]
@@ -63,8 +64,11 @@ pythonVersion = "3.12"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: needs ffmpeg or models; skipped by default (run with -m slow)"]
-addopts = "-m 'not slow'"
+markers = [
+  "slow: needs ffmpeg or models; skipped by default (run with -m slow)",
+  "e2e: drives the UI in Chrome with Playwright; skipped by default (run with -m e2e)",
+]
+addopts = "-m 'not slow and not e2e'"
 
 [tool.ruff.lint.isort]
 known-first-party = ["rea_desktop"]
