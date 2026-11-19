@@ -20,8 +20,13 @@ Lõi phân tích: [rea-video](https://github.com/JuneYaooo/rea-video) (Apache-2.
 uv sync                     # cài môi trường (lần đầu tải khá nhiều thư viện)
 uv run rea-desktop          # mở cửa sổ app
 uv run rea-desktop info     # xem phiên bản và thư mục dữ liệu
+uv run rea-desktop analyze ~/Downloads/video.mp4   # phân tích trong Terminal (Ctrl+C để huỷ)
 uv run rea-desktop mcp      # chạy cổng MCP qua stdio (cho Claude / Codex)
 ```
+
+Tuỳ chọn của `analyze`: `--force` (phân tích lại video đã có kết quả), `--vlm` (dùng VLM theo biến `REA_VLM_*`, gửi khung hình ra ngoài và tính phí), `--json` (in kết quả dạng JSON). Mã thoát: 0 xong, 1 lỗi, 2 sai tham số, 130 đã huỷ.
+
+Muốn thử mà không đụng lịch sử thật: đặt `REA_DESKTOP_DATA_DIR` sang một thư mục khác.
 
 ## Kiểm tra code
 

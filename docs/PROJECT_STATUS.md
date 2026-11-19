@@ -2,12 +2,11 @@
 
 Cập nhật lần cuối: 20/11/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (ĐANG THỰC HIỆN: chức năng 1 đã nghiệm thu, chờ duyệt kế hoạch chức năng 2)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (ĐANG THỰC HIỆN: chức năng 1–2 đã nghiệm thu)**
 
 ### Tiếp tục từ đây
 
-1. Chủ dự án duyệt kế hoạch chức năng 2 (lệnh `rea-desktop analyze`).
-2. Còn lại của MVP-A: (3) tool MCP; (4) giao diện Phân tích / Tiến độ / Kết quả / Lịch sử.
+1. Chọn chức năng tiếp theo: (3) tool MCP hoặc (4) giao diện Phân tích / Tiến độ / Kết quả / Lịch sử (hai phần độc lập, đổi thứ tự được). Trình kế hoạch trước khi code.
 
 ## Tổng quan 10 giai đoạn
 
@@ -18,7 +17,7 @@ Cập nhật lần cuối: 20/11/2026
 | 3 | Thiết kế dữ liệu | ĐÃ HOÀN THÀNH | `docs/03-data.md` (bản 1.0) | Duyệt 19/11/2026: xoá job vào Thùng rác (`send2trash`), video trùng thì hỏi người dùng |
 | 4 | Giao diện và trải nghiệm | ĐÃ HOÀN THÀNH | `docs/04-ux.md` (bản 1.0), `docs/mockup/index.html` | Duyệt 19/11/2026: thanh bên thu nhỏ được, tab mặc định Các cảnh |
 | 5 | Thiết lập dự án | ĐÃ HOÀN THÀNH | Khung dự án, README, `.env.example`, CI | Duyệt 19/11/2026, đã gộp vào `main`. ruff / pyright / 10 test đạt; MCP qua stdio và cửa sổ app chạy thử được trên Mac. Chưa thử Windows. Chỉ để trên máy |
-| 6 | Lập trình từng chức năng | ĐANG THỰC HIỆN | Code + test + báo cáo từng chức năng | Chức năng 1 (nền móng job) đã nghiệm thu 20/11/2026, commit trên `feat/job-engine`: 41 test nhanh + 3 test với lõi thật đạt |
+| 6 | Lập trình từng chức năng | ĐANG THỰC HIỆN | Code + test + báo cáo từng chức năng | Chức năng 1 (nền móng job) đã nghiệm thu. Chức năng 2 (lệnh `analyze`) đã nghiệm thu 20/11/2026. Nhánh `feat/job-engine`, 49 test nhanh + 3 test lõi thật |
 | 7 | Bảo mật | CHƯA BẮT ĐẦU (có quy tắc) | `docs/07-security.md` | Nguyên tắc đã ghi trong `.claude/rules/security-privacy.md` |
 | 8 | Kiểm thử toàn hệ thống | CHƯA BẮT ĐẦU | `docs/08-test-report.md` | |
 | 9 | Phát hành | CHƯA BẮT ĐẦU | `docs/09-release.md` | |
@@ -42,6 +41,8 @@ Cập nhật lần cuối: 20/11/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 20/11/2026: Chức năng 2 được nghiệm thu và commit.
+- 20/11/2026: Chức năng 2 (lệnh `analyze`) xong, chờ nghiệm thu. Thêm `REA_DESKTOP_DATA_DIR` để thử không đụng lịch sử thật.
 - 20/11/2026: Chức năng 1 được nghiệm thu và commit.
 - 19/11/2026: Chức năng 1 (nền móng xử lý job + bản vá lấy khung hình) xong, chờ nghiệm thu. Video 72 giây trước đây lỗi nay phân tích xong.
 - 19/11/2026: Bước 5 được duyệt, gộp `chore/project-setup` vào `main`.

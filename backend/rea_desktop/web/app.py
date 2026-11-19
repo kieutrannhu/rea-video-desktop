@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import json
 import secrets
-from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -14,16 +12,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
+from rea_desktop.core.i18n import strings
 from rea_desktop.core.info import app_info
 
 HERE = Path(__file__).parent
 TOKEN_COOKIE = "rd_token"
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
-
-
-@cache
-def strings(lang: str = "vi") -> dict[str, str]:
-    return json.loads((HERE / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
 
 
 class TokenMiddleware(BaseHTTPMiddleware):

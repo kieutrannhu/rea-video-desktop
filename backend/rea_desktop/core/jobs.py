@@ -170,16 +170,22 @@ class JobStore:
 
     # ---- worker side ------------------------------------------------------------------------------
 
-    def claim_next(self, pid: int, max_running: int) -> Job | None:
-        """Atomically take the oldest queued job if fewer than max_running jobs run on this machine."""
+    def claim_next(self, pid: int, max_running: int, only_id: str | None = None) -> Job | None:
+        """Atomically take the oldest queued job (or exactly `only_id`, if given and still queued),
+        provided fewer than max_running jobs run on this machine."""
         now = utc_now()
         with self._write() as c:
             running = c.execute("SELECT COUNT(*) FROM jobs WHERE status = 'running'").fetchone()[0]
             if running >= max_running:
                 return None
-            row = c.execute(
-                "SELECT id FROM jobs WHERE status = 'queued' ORDER BY created_at, rowid LIMIT 1"
-            ).fetchone()
+            if only_id is not None:
+                row = c.execute(
+                    "SELECT id FROM jobs WHERE id = ? AND status = 'queued'", (only_id,)
+                ).fetchone()
+            else:
+                row = c.execute(
+                    "SELECT id FROM jobs WHERE status = 'queued' ORDER BY created_at, rowid LIMIT 1"
+                ).fetchone()
             if row is None:
                 return None
             c.execute(

@@ -14,6 +14,7 @@ import contextlib
 import logging
 import multiprocessing
 import os
+import signal
 import threading
 import time
 import traceback
@@ -57,6 +58,7 @@ def _error_for(exc: BaseException) -> tuple[str, str]:
 
 def run_job_child(job_id: str, paths: AppPaths) -> None:
     """Entry point of the child process: run one job to the end and record the result."""
+    _detach_from_terminal_ctrl_c()
     store = JobStore(paths)
     out = store.job_dir(job_id)
     out.mkdir(parents=True, exist_ok=True)
@@ -96,10 +98,21 @@ def run_job_child(job_id: str, paths: AppPaths) -> None:
     except BaseException as exc:  # record every failure on the job, then let the process end
         with log_file.open("a", encoding="utf-8") as f:
             f.write("\n" + "".join(traceback.format_exception(exc)))
-        code, message = _error_for(exc)
-        store.finish_failed(job_id, code, message)
+        # A cancel can make ffmpeg (and so the core) fail first; the supervisor records it as cancelled.
+        if not store.is_cancel_requested(job_id):
+            code, message = _error_for(exc)
+            store.finish_failed(job_id, code, message)
     finally:
         store.close()
+
+
+def _detach_from_terminal_ctrl_c() -> None:
+    """Ctrl+C in a terminal signals the whole foreground process group. The child (and the ffmpeg it
+    starts) must not die from it: the parent turns Ctrl+C into a proper cancel instead."""
+    if hasattr(os, "setpgid"):
+        with contextlib.suppress(OSError):
+            os.setpgid(0, 0)
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
 # ---- supervisor ----------------------------------------------------------------------------------
@@ -129,11 +142,13 @@ class Worker:
         max_running: Callable[[], int] = lambda: 1,
         poll_s: float = 1.0,
         child_target: Callable[[str, AppPaths], None] = run_job_child,
+        only_job_id: str | None = None,
     ) -> None:
         self.paths = paths
         self.max_running = max_running
         self.poll_s = poll_s
         self.child_target = child_target
+        self.only_job_id = only_job_id  # the CLI runs its own job only, never someone else's queue
         self.ctx = multiprocessing.get_context("spawn")
 
     def run_once(self) -> Job | None:
@@ -141,7 +156,7 @@ class Worker:
         store = JobStore(self.paths)
         try:
             store.mark_stale()
-            job = store.claim_next(os.getpid(), self.max_running())
+            job = store.claim_next(os.getpid(), self.max_running(), only_id=self.only_job_id)
             if job is None:
                 return None
             return self._supervise(store, job)
@@ -168,6 +183,10 @@ class Worker:
                 store.remove_partial_results(job.id)
                 return store.get(job.id)
         final = store.get(job.id)
+        if final.status is JobStatus.RUNNING and final.cancel_requested:  # child stopped on the cancel
+            store.finish_cancelled(job.id)
+            store.remove_partial_results(job.id)
+            return store.get(job.id)
         if final.status is JobStatus.RUNNING:  # child died without recording a result
             final = store.finish_failed(
                 job.id,
