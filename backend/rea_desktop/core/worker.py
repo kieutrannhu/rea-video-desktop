@@ -73,13 +73,15 @@ def run_job_child(job_id: str, paths: AppPaths) -> None:
         os.environ["REA_VIDEO_MODELS"] = str(paths.models_dir)
         put_ffmpeg_first_on_path()
 
-        last = 0.0
+        last_time, last_stage = 0.0, ""
 
         def on_progress(progress: float, stage: str) -> None:
-            nonlocal last
+            # Throttle repeated updates within a stage, but never drop a stage change: several stages
+            # can start within the same second (short videos) and the screen must show the latest one.
+            nonlocal last_time, last_stage
             now = time.monotonic()
-            if now - last >= PROGRESS_EVERY_S or progress >= 0.98:
-                last = now
+            if stage != last_stage or now - last_time >= PROGRESS_EVERY_S or progress >= 0.98:
+                last_time, last_stage = now, stage
                 store.heartbeat(job_id, progress, stage)
 
         if job.kind is not JobKind.ANALYZE:
@@ -113,6 +115,12 @@ def _detach_from_terminal_ctrl_c() -> None:
         with contextlib.suppress(OSError):
             os.setpgid(0, 0)
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    # Our own process group is a *background* group of the terminal. Any read from the terminal there
+    # (ffmpeg reads stdin for its interactive keys unless given -nostdin) gets SIGTTIN and the whole job
+    # freezes. The job never needs input, so stdin becomes /dev/null for this process and every child.
+    devnull = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(devnull, 0)
+    os.close(devnull)
 
 
 # ---- supervisor ----------------------------------------------------------------------------------

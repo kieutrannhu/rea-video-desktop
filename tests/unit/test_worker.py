@@ -74,3 +74,27 @@ def test_cancel_stops_child_and_grandchild_within_10s(
     assert time.monotonic() - started < 10
     assert store.get(job.id).status is JobStatus.CANCELLED
     assert not psutil.pid_exists(grandchild) or psutil.Process(grandchild).status() == psutil.STATUS_ZOMBIE
+
+
+def child_reports_stdin(job_id: str, paths: AppPaths) -> None:
+    from rea_desktop.core.worker import _detach_from_terminal_ctrl_c
+
+    _detach_from_terminal_ctrl_c()
+    # A grandchild that reads stdin (like ffmpeg without -nostdin) must get EOF at once, never block.
+    got = subprocess.run(
+        [sys.executable, "-c", "import sys; print(repr(sys.stdin.read()))"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    ).stdout.strip()
+    (paths.data / f"{job_id}.stdin").write_text(got, encoding="utf-8")
+    child_ok(job_id, paths)
+
+
+def test_job_processes_never_read_the_terminal(store: JobStore, video: Path, tmp_paths: AppPaths) -> None:
+    """Regression: launched from a terminal, ffmpeg in the job's background process group read the tty,
+    got SIGTTIN and froze the job at 2% (found by the project owner on 20/11/2026)."""
+    job, _ = store.create(video)
+    final = Worker(tmp_paths, poll_s=0.2, child_target=child_reports_stdin).run_once()
+    assert final is not None and final.status is JobStatus.DONE
+    assert (tmp_paths.data / f"{job.id}.stdin").read_text(encoding="utf-8") == "''"
