@@ -139,3 +139,27 @@ def test_search_by_name_escapes_wildcards(store: JobStore, video: Path) -> None:
     store.create(video)
     assert len(store.list(name_like="nước ép")) == 1
     assert store.list(name_like="%") == []
+
+
+def test_concurrent_job_json_writes(store: JobStore, video: Path) -> None:
+    """Regression: writers shared one 'job.json.tmp' name and renamed each other's file away
+    (FileNotFoundError seen in the Playwright run on 20/11/2026)."""
+    import threading
+
+    job, _ = store.create(video)
+    errors: list[BaseException] = []
+
+    def write() -> None:
+        try:
+            for _ in range(50):
+                store.write_job_json(job)
+        except BaseException as exc:
+            errors.append(exc)
+
+    threads = [threading.Thread(target=write) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors, errors
+    assert not list(store.job_dir(job.id).glob("*.tmp"))

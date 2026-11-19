@@ -25,6 +25,7 @@ from rea_desktop import __version__
 from rea_desktop.adapters.rea import CORE_COMMIT
 from rea_desktop.core.db import connect
 from rea_desktop.core.errors import InvalidJobStateError, JobNotFoundError, VideoNotFoundError
+from rea_desktop.core.fileio import write_text_atomic
 from rea_desktop.core.models import AnalysisSummary, Job, JobKind, JobOptions, JobStatus, utc_now
 from rea_desktop.core.paths import AppPaths
 
@@ -232,6 +233,23 @@ class JobStore:
         )
         return self._after_change(job_id)
 
+    def mark_reviewed(self, job_id: str, reviewer: str, summary: AnalysisSummary) -> Job:
+        """Record an image review on a finished job; labels can change, so the summary is refreshed."""
+        self.conn.execute(
+            "UPDATE jobs SET reviewed_by = ?, reviewed_at = ?, shot_count = ?, made_summary = ?, "
+            "vlm_used = MAX(vlm_used, ?), result_bytes = ? WHERE id = ? AND status = 'done'",
+            (
+                reviewer,
+                utc_now(),
+                summary.shot_count,
+                json.dumps(summary.made_summary),
+                int(summary.vlm_used),
+                dir_size(self.job_dir(job_id)),
+                job_id,
+            ),
+        )
+        return self._after_change(job_id)
+
     def finish_failed(self, job_id: str, code: str, message: str) -> Job:
         self.conn.execute(
             "UPDATE jobs SET status = 'failed', finished_at = ?, worker_pid = NULL, error_code = ?, "
@@ -297,11 +315,7 @@ class JobStore:
         return stale
 
     def write_job_json(self, job: Job) -> None:
-        folder = self.job_dir(job.id)
-        folder.mkdir(parents=True, exist_ok=True)
-        tmp = folder / (JOB_JSON + ".tmp")
-        tmp.write_text(job.model_dump_json(indent=2), encoding="utf-8")
-        tmp.replace(folder / JOB_JSON)
+        write_text_atomic(self.job_dir(job.id) / JOB_JSON, job.model_dump_json(indent=2))
 
     def rebuild_from_job_json(self) -> int:
         """Re-create rows from jobs/*/job.json (lost or damaged jobs.db). Returns the number restored."""

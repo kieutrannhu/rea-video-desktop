@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from rea_desktop.core.connect import claude_desktop_config_path
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.paths import AppPaths
 from rea_desktop.core.proc import open_in_file_manager
@@ -28,6 +29,7 @@ class WebContext:
     vlm_configured: Callable[[], bool] = vlm_configured_from_env
     # Native "Save as" for job files; None in a plain browser, where the page offers a download link instead.
     save_file: Callable[[Path], bool] | None = None
+    claude_config: Callable[[], Path] = claude_desktop_config_path
     extra: dict[str, object] = field(default_factory=dict)
 
     @contextmanager

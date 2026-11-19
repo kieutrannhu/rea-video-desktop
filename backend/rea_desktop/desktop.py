@@ -15,17 +15,15 @@ from typing import Any
 
 import uvicorn
 
-from rea_desktop.core.jobs import JobStore
-from rea_desktop.core.paths import AppPaths, app_paths
+from rea_desktop.core.paths import app_paths
 from rea_desktop.core.settings import load_settings
-from rea_desktop.core.worker import Worker
+from rea_desktop.core.worker import BackgroundWorker
 from rea_desktop.web.app import create_app
 from rea_desktop.web.context import WebContext
 
 log = logging.getLogger(__name__)
 
 VIDEO_TYPES = ("Video (*.mp4;*.mov;*.mkv;*.webm;*.m4v)",)
-SHUTDOWN_WAIT_S = 15.0
 
 
 def _free_port() -> int:
@@ -90,30 +88,6 @@ def _bind_drop(window: Any) -> None:
     window.dom.document.events.drop += DOMEventHandler(lambda e: _on_drop(window, e), True, True)
 
 
-def _start_worker(paths: AppPaths) -> tuple[Worker, threading.Event, threading.Thread]:
-    worker = Worker(
-        paths, max_running=lambda: load_settings(paths.settings_file).settings.max_concurrent_jobs
-    )
-    stop = threading.Event()
-    thread = threading.Thread(target=worker.run_forever, args=(stop,), name="worker", daemon=True)
-    thread.start()
-    return worker, stop, thread
-
-
-def _stop_worker(paths: AppPaths, worker: Worker, stop: threading.Event, thread: threading.Thread) -> None:
-    """Closing the window cancels the analysis this window was running (docs/02-architecture.md)."""
-    stop.set()
-    if worker.current_job_id is not None:
-        store = JobStore(paths)
-        try:
-            store.request_cancel(worker.current_job_id)
-        except Exception:  # already finished between the check and the call
-            log.debug("cancel on close skipped", exc_info=True)
-        finally:
-            store.close()
-    thread.join(SHUTDOWN_WAIT_S)
-
-
 def run_desktop() -> int:
     import webview
 
@@ -121,7 +95,9 @@ def run_desktop() -> int:
     token = secrets.token_urlsafe(32)
     api = JsApi()
     server, port = start_server(token, WebContext(paths=paths, save_file=api._save_file))
-    worker, stop, thread = _start_worker(paths)
+    worker = BackgroundWorker(
+        paths, max_running=lambda: load_settings(paths.settings_file).settings.max_concurrent_jobs
+    ).start()
     window = webview.create_window(
         "rea-desktop",
         f"http://127.0.0.1:{port}/?token={token}",
@@ -134,6 +110,6 @@ def run_desktop() -> int:
     try:
         webview.start(_bind_drop, (window,))
     finally:
-        _stop_worker(paths, worker, stop, thread)
+        worker.stop()
         server.should_exit = True
     return 0

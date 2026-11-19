@@ -21,20 +21,22 @@ Cổng MCP là sản phẩm chính dành cho AI (Claude, Codex, ChatGPT desktop)
 
 ## Bộ tool
 
+Đã có (chức năng 3, `mcp/server.py`; logic ở `core/review.py`, `core/sections.py`):
+
 | Tool | Việc | Ghi chú |
 |---|---|---|
-| `analyze_video(path, lang="en", use_vlm=False, force=False)` | Tạo job phân tích | Trả ngay `job_id`, không chờ xong. Video đã có kết quả (cùng fingerprint) thì trả job cũ kèm ghi chú, trừ khi `force=True` |
+| `get_app_info()` | Phiên bản, thư mục dữ liệu | Kiểm tra kết nối |
+| `analyze_video(path, use_vlm=False, force=False)` | Tạo job phân tích | Trả ngay `job_id`. Video đã có kết quả xong (cùng fingerprint) thì trả job cũ (`created=false`) trừ khi `force=True`. `use_vlm` bị từ chối khi chưa cấu hình VLM |
 | `get_job(job_id)` | Trạng thái, tiến độ, giai đoạn | |
-| `wait_job(job_id, timeout_s=60)` | Chờ tới khi xong hoặc hết thời gian | Tránh để AI gọi `get_job` liên tục |
-| `list_jobs(limit=20)` | Lịch sử | |
-| `get_overview(job_id)` | Nội dung `VIDEO.md` | Điểm bắt đầu, khoảng 2k token |
-| `get_timeline(job_id)` | `video/timeline.md`, mỗi cảnh một dòng | |
-| `get_shot(job_id, shot)` | Chi tiết một cảnh + ảnh khung hình | Ảnh trả dạng `ImageContent`, đã thu nhỏ |
-| `get_section(job_id, name)` | Âm thanh, chữ trên hình, kế hoạch làm lại… | Theo bản đồ trong `VIDEO.md` |
-| `submit_review(job_id, answers)` | Đưa kết quả AI soát lại cảnh vào | Gọi `apply-review` của lõi |
-| `separate_audio(path)` | Tách giọng / nhạc / hiệu ứng | Cũng là job |
-| `probe_video(path)` | Metadata, dấu vết AIGC | Nhanh, trả trực tiếp |
-| `remake_plan(job_id, model)` | Kế hoạch làm lại theo model tạo video | Không gọi dịch vụ tính phí |
+| `wait_job(job_id, timeout_s=50)` | Chờ tới khi xong hoặc hết thời gian (tối đa 55 s) | Tránh để AI gọi `get_job` liên tục |
+| `list_jobs(limit=20, query=None)` | Lịch sử | Trả `{"jobs": [...]}` (một object, không phải danh sách rời) |
+| `get_overview(job_id)` | Nội dung `VIDEO.md` | Điểm bắt đầu |
+| `get_section(job_id, name)` | Một file `video/<name>.md` | Chỉ tên có thật trong thư mục `video/`; tên lạ hoặc `../` bị từ chối |
+| `get_shot(job_id, shot)` | Chi tiết một cảnh + ảnh bảng khung hình | `structured_output=False` (chữ + ảnh); ảnh ≤ 1024 px JPEG |
+| `get_review_tasks(job_id, shots=None, only_high_priority=False)` | Việc soát và mẫu câu trả lời của lõi, theo dải cảnh (`"1-10"`) | Trang có cảnh 1 kèm hướng dẫn đầy đủ và mẫu cấp trên (story, cast, aspects, packaging) |
+| `submit_review(job_id, answers, reviewer="claude")` | Nhận câu trả lời, gộp theo id cảnh với các lượt trước, áp vào lõi, viết lại báo cáo | **Mỗi cảnh trả lời phải có `label_probs`** (đánh giá của AI); lõi bỏ qua câu trả lời thiếu nó. App không tự điền thay. Có khoá chống hai lượt soát ghi cùng lúc |
+
+Để sau: `separate_audio`, `probe_video`, `remake_plan(job_id, model)`.
 
 Thêm tool mới: cập nhật bảng này, viết logic trong `core/`, có test.
 

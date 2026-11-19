@@ -177,5 +177,4 @@ def test_video_names_are_escaped(client: TestClient, tmp_path: Path, tmp_paths: 
 
 
 def test_coming_soon_pages(client: TestClient) -> None:
-    for url in ("/connect", "/settings"):
-        assert "Sắp có" in client.get(url).text
+    assert "Sắp có" in client.get("/settings").text

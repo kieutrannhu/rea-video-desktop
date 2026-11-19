@@ -10,7 +10,15 @@ uv run pyright
 uv run pytest -q
 ```
 
-Có sửa giao diện (`web/`) thì mở app (`uv run rea-desktop`) và tự thao tác qua màn hình đã sửa, kể cả trạng thái lỗi và dữ liệu trống. Nói rõ đã xem những màn hình nào.
+Có sửa giao diện (`web/`) thì chạy thêm test Playwright (điều khiển Chrome qua mọi màn hình, sáng + tối, bắt lỗi console, chữ lạ, phần tử tràn khung):
+
+```bash
+uv run pytest -m e2e -q -p no:playwright
+```
+
+và chụp màn hình bằng Playwright để tự xem bằng mắt: test tự động không bắt được mọi lỗi hiển thị (ví dụ nút hiện chữ `<built-in method …>` chỉ lộ ra khi nhìn ảnh). Nói rõ đã xem những màn hình nào.
+
+Có sửa phần chạy lõi, worker, MCP thì chạy thêm `uv run pytest -m slow -q` (lõi thật, ~9 phút).
 
 Bước nào không chạy được (thiếu ffmpeg, chưa có máy Windows…) thì nói rõ đã bỏ qua bước nào và vì sao.
 

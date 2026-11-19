@@ -28,12 +28,22 @@ Tuỳ chọn của `analyze`: `--force` (phân tích lại video đã có kết 
 
 Muốn thử mà không đụng lịch sử thật: đặt `REA_DESKTOP_DATA_DIR` sang một thư mục khác.
 
+## Kết nối Claude / Codex (MCP)
+
+Mở app → mục **Kết nối AI**: bấm "Thêm vào Claude Desktop" (app sao lưu file cấu hình cũ và giữ nguyên các mục khác), hoặc sao chép lệnh cho Claude Code / đoạn cấu hình cho Codex. Sau đó nói với Claude, ví dụ:
+
+> Dùng rea-desktop phân tích video ~/Downloads/ten-video.mp4, rồi xem từng cảnh và viết prompt cho từng cảnh.
+
+Claude sẽ tự phân tích, xem ảnh từng cảnh và gửi lại đánh giá + prompt; màn hình Kết quả trong app hiện prompt ngay. Phân tích chạy được cả khi cửa sổ app đang đóng.
+
 ## Kiểm tra code
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
-uv run pytest -q            # bỏ qua test chậm; thêm `-m slow` để chạy cả test cần ffmpeg / model
+uv run pytest -q            # test nhanh (mặc định bỏ qua test chậm và test giao diện)
+uv run pytest -m slow -q    # chạy lõi thật trên video mẫu, gồm cả luồng MCP qua stdio (~9 phút)
+uv run pytest -m e2e -q -p no:playwright   # Playwright điều khiển Chrome qua mọi màn hình, sáng + tối (~30 giây)
 ```
 
 ## Cấu trúc

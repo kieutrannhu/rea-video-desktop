@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
+from rea_desktop.core import connect
 from rea_desktop.core.errors import InvalidJobStateError, JobNotFoundError, ReaDesktopError
 from rea_desktop.core.i18n import local_time, made_label, stage_label, strings
 from rea_desktop.core.jobs import JobStore
@@ -268,7 +269,29 @@ def build_router(ctx: WebContext) -> APIRouter:
 
     @router.get("/connect", response_class=HTMLResponse)
     async def connect_page(request: Request) -> HTMLResponse:
-        return page(request, "coming_soon.html", "connect", title=strings()["nav_connect"])
+        seen = connect.last_seen(ctx.paths.data)
+        return page(
+            request,
+            "connect.html",
+            "connect",
+            desktop_status=connect.claude_desktop_status(ctx.claude_config()),
+            desktop_config_path=ctx.claude_config(),
+            desktop_snippet=connect.claude_desktop_snippet(),
+            code_command=connect.claude_code_command(),
+            codex_snippet=connect.codex_snippet(),
+            last_seen=seen,
+            done=request.query_params.get("done"),
+        )
+
+    @router.post("/connect/claude-desktop")
+    async def connect_claude_desktop(request: Request) -> Response:
+        try:
+            got = connect.add_to_claude_desktop(ctx.claude_config())
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        return hx_redirect(
+            request, f"/connect?done={'unchanged' if got['result'] == 'unchanged' else 'added'}"
+        )
 
     @router.get("/settings", response_class=HTMLResponse)
     async def settings_page(request: Request) -> HTMLResponse:

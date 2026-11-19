@@ -216,3 +216,38 @@ class Worker:
             except Exception:
                 log.exception("worker loop error")
                 stop.wait(self.poll_s * 5)
+
+
+# ---- running in the background of the window or the MCP server ----------------------------------------
+
+SHUTDOWN_WAIT_S = 15.0
+
+
+class BackgroundWorker:
+    """A Worker on a daemon thread. stop() cancels the analysis this process was running (closing the
+    window or the AI client must not leave a half-finished job marked as running)."""
+
+    def __init__(self, paths: AppPaths, max_running: Callable[[], int] = lambda: 1) -> None:
+        self.paths = paths
+        self.worker = Worker(paths, max_running=max_running)
+        self.stop_event = threading.Event()
+        self.thread = threading.Thread(
+            target=self.worker.run_forever, args=(self.stop_event,), name="worker", daemon=True
+        )
+
+    def start(self) -> BackgroundWorker:
+        self.thread.start()
+        return self
+
+    def stop(self, wait_s: float = SHUTDOWN_WAIT_S) -> None:
+        self.stop_event.set()
+        job_id = self.worker.current_job_id
+        if job_id is not None:
+            store = JobStore(self.paths)
+            try:
+                store.request_cancel(job_id)
+            except ReaDesktopError:  # finished between the check and the call
+                pass
+            finally:
+                store.close()
+        self.thread.join(wait_s)

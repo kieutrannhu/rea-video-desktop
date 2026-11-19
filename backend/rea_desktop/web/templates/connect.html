@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ t.connect_title }}</h1>
+<p class="sub">{{ t.connect_sub }}</p>
+{% if done %}<div class="note ok flash" role="status">{{ t.connect_added if done == "added" else t.connect_unchanged }}</div>{% endif %}
+<div class="note info">{% if last_seen %}{{ t.connect_last_seen.format(when=last_seen | local_time) }}{% else %}{{ t.connect_never }}{% endif %}</div>
+
+<div class="cards">
+  <section class="card">
+    <h3>{{ t.connect_desktop }}
+      {% if desktop_status == "added" %}<span class="st ok">{{ t.connect_desktop_added }}</span>
+      {% elif desktop_status == "outdated" %}<span class="st run">{{ t.connect_desktop_outdated }}</span>{% endif %}</h3>
+    {% if desktop_status == "no_claude" %}
+      <p class="muted small">{{ t.connect_desktop_missing }}</p>
+    {% else %}
+      <p class="small">{{ t.connect_desktop_steps }}</p>
+      {% if desktop_status != "added" %}
+      <button class="btn primary sm" hx-post="/connect/claude-desktop" hx-target="#dialog"
+              hx-confirm="{{ t.connect_desktop_confirm }}">{{ t.connect_desktop_update if desktop_status == "outdated" else t.connect_desktop_add }}</button>
+      {% endif %}
+    {% endif %}
+    <p class="small muted">{{ t.connect_manual.format(path=desktop_config_path) }}</p>
+    <pre>{{ desktop_snippet }}</pre>
+    <button class="btn sm" data-copy="{{ desktop_snippet }}">{{ t.copy_button }}</button>
+  </section>
+
+  <section class="card">
+    <h3>{{ t.connect_code }}</h3>
+    <p class="small">{{ t.connect_code_steps }}</p>
+    <pre>{{ code_command }}</pre>
+    <button class="btn sm" data-copy="{{ code_command }}">{{ t.copy_button }}</button>
+  </section>
+
+  <section class="card">
+    <h3>{{ t.connect_codex }} <span class="st run">{{ t.connect_codex_note }}</span></h3>
+    <p class="small">{{ t.connect_codex_steps }}</p>
+    <pre>{{ codex_snippet }}</pre>
+    <button class="btn sm" data-copy="{{ codex_snippet }}">{{ t.copy_button }}</button>
+  </section>
+</div>
+
+<h2>{{ t.connect_try }}</h2>
+<pre>{{ t.connect_try_text }}</pre>
+<button class="btn sm" data-copy="{{ t.connect_try_text }}">{{ t.copy_button }}</button>
+{% endblock %}
