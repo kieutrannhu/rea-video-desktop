@@ -1,13 +1,13 @@
 # Trạng thái dự án rea-desktop
 
-Cập nhật lần cuối: 19/11/2026
+Cập nhật lần cuối: 20/11/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (CHƯA BẮT ĐẦU, chờ duyệt kế hoạch chức năng đầu tiên)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (ĐANG THỰC HIỆN: chức năng 1 đã nghiệm thu, chờ duyệt kế hoạch chức năng 2)**
 
 ### Tiếp tục từ đây
 
-1. Trình bày kế hoạch chức năng đầu tiên của MVP-A (dữ liệu + job + worker + bản vá lấy khung hình) theo mẫu "Mỗi chức năng" trong `.claude/rules/workflow.md`, chờ duyệt rồi mới code.
-2. Thứ tự MVP-A dự kiến: (1) dữ liệu + job + worker + bản vá; (2) `analyze` qua CLI; (3) tool MCP; (4) giao diện Phân tích / Tiến độ / Kết quả / Lịch sử.
+1. Chủ dự án duyệt kế hoạch chức năng 2 (lệnh `rea-desktop analyze`).
+2. Còn lại của MVP-A: (3) tool MCP; (4) giao diện Phân tích / Tiến độ / Kết quả / Lịch sử.
 
 ## Tổng quan 10 giai đoạn
 
@@ -18,7 +18,7 @@ Cập nhật lần cuối: 19/11/2026
 | 3 | Thiết kế dữ liệu | ĐÃ HOÀN THÀNH | `docs/03-data.md` (bản 1.0) | Duyệt 19/11/2026: xoá job vào Thùng rác (`send2trash`), video trùng thì hỏi người dùng |
 | 4 | Giao diện và trải nghiệm | ĐÃ HOÀN THÀNH | `docs/04-ux.md` (bản 1.0), `docs/mockup/index.html` | Duyệt 19/11/2026: thanh bên thu nhỏ được, tab mặc định Các cảnh |
 | 5 | Thiết lập dự án | ĐÃ HOÀN THÀNH | Khung dự án, README, `.env.example`, CI | Duyệt 19/11/2026, đã gộp vào `main`. ruff / pyright / 10 test đạt; MCP qua stdio và cửa sổ app chạy thử được trên Mac. Chưa thử Windows. Chỉ để trên máy |
-| 6 | Lập trình từng chức năng | CHƯA BẮT ĐẦU | | |
+| 6 | Lập trình từng chức năng | ĐANG THỰC HIỆN | Code + test + báo cáo từng chức năng | Chức năng 1 (nền móng job) đã nghiệm thu 20/11/2026, commit trên `feat/job-engine`: 41 test nhanh + 3 test với lõi thật đạt |
 | 7 | Bảo mật | CHƯA BẮT ĐẦU (có quy tắc) | `docs/07-security.md` | Nguyên tắc đã ghi trong `.claude/rules/security-privacy.md` |
 | 8 | Kiểm thử toàn hệ thống | CHƯA BẮT ĐẦU | `docs/08-test-report.md` | |
 | 9 | Phát hành | CHƯA BẮT ĐẦU | `docs/09-release.md` | |
@@ -28,7 +28,7 @@ Cập nhật lần cuối: 19/11/2026
 
 - **Lõi phân tích:** rea-video (Apache-2.0), commit `ac47077` (18/11/2026). Cần Python 3.12. Có 3 lỗi đã biết, ghi trong `.claude/rules/upstream-rea-video.md`.
 - **Sản phẩm:** app desktop cho chủ dự án và đội ngũ minhtuanmedia, Mac chip Apple + Windows, có giao diện tiếng Việt và cổng MCP cho Claude / Codex / ChatGPT desktop (thử nghiệm).
-- **Tốc độ đo được:** video 19 giây mất 1 phút 37 giây trên M1 Pro (đã có model); ước tính video 1 phút mất 3–4 phút.
+- **Tốc độ đo được (qua hệ thống job, M1 Pro, đã có model):** video 19 giây / 10 cảnh: 87 giây; video 72 giây / 69 cảnh: 3 phút 42 giây.
 - **AI dùng để phát triển:** Claude Code.
 
 ## Câu hỏi còn mở
@@ -42,6 +42,8 @@ Cập nhật lần cuối: 19/11/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 20/11/2026: Chức năng 1 được nghiệm thu và commit.
+- 19/11/2026: Chức năng 1 (nền móng xử lý job + bản vá lấy khung hình) xong, chờ nghiệm thu. Video 72 giây trước đây lỗi nay phân tích xong.
 - 19/11/2026: Bước 5 được duyệt, gộp `chore/project-setup` vào `main`.
 - 19/11/2026: Hoàn tất khung dự án Bước 5 (git, vendor rea-video, uv, lint, khung app + MCP, README, CI), chờ duyệt. Đổi tên thư viện MCP: 2.x gọi là `MCPServer` (trước đây FastMCP), cùng thư viện, không đổi quyết định kiến trúc.
 - 19/11/2026: Giao diện 1.0 được duyệt. Bắt đầu Bước 5. Chủ dự án cho phép commit các mốc Bước 5, chưa đưa lên GitHub.

@@ -1,0 +1,186 @@
+"""Runs queued jobs. The core runs in a separate process per job so it can be cancelled (with its ffmpeg
+children) and a native crash cannot take down the window or the MCP server (rules: architecture.md).
+
+    supervisor (thread in the app / MCP process)          child process (spawn)
+    claim_next ─► start child ───────────────────────────► run_analysis ─► finish_done / finish_failed
+      every second: heartbeat, check cancel flag            progress heartbeats (throttled)
+      cancel ─► kill process tree ─► finish_cancelled
+      child exited but job still running ─► finish_failed(worker_crashed)
+"""
+
+from __future__ import annotations
+
+import contextlib
+import logging
+import multiprocessing
+import os
+import threading
+import time
+import traceback
+from collections.abc import Callable
+from pathlib import Path
+
+import psutil
+
+from rea_desktop.core.errors import ReaDesktopError, VideoNotFoundError
+from rea_desktop.core.jobs import JobStore
+from rea_desktop.core.models import AnalysisSummary, Job, JobKind, JobStatus
+from rea_desktop.core.paths import AppPaths
+from rea_desktop.core.proc import put_ffmpeg_first_on_path
+
+log = logging.getLogger(__name__)
+
+ANALYSIS_LOG = "analysis.log"
+PROGRESS_EVERY_S = 1.0
+KILL_GRACE_S = 5.0
+
+
+# ---- child process -------------------------------------------------------------------------------
+
+
+def _error_for(exc: BaseException) -> tuple[str, str]:
+    if isinstance(exc, ReaDesktopError):
+        return exc.code, exc.message
+    text = str(exc)
+    if "ffprobe failed" in text or "moov atom not found" in text or "Invalid data found" in text:
+        return "video_unreadable", (
+            "Không đọc được video này. File có thể bị hỏng hoặc dùng định dạng lạ. "
+            "Thử xuất lại sang mp4 (H.264) rồi phân tích lại."
+        )
+    if "ffmpeg" in text:
+        return (
+            "core_failed",
+            "Lõi phân tích gặp lỗi khi xử lý hình ảnh của video (ffmpeg). Xem chi tiết kỹ thuật.",
+        )
+    return "core_failed", "Lõi phân tích gặp lỗi không mong đợi. Xem chi tiết kỹ thuật."
+
+
+def run_job_child(job_id: str, paths: AppPaths) -> None:
+    """Entry point of the child process: run one job to the end and record the result."""
+    store = JobStore(paths)
+    out = store.job_dir(job_id)
+    out.mkdir(parents=True, exist_ok=True)
+    log_file = out / ANALYSIS_LOG
+    try:
+        from rea_desktop.adapters.rea import read_summary, run_analysis
+
+        job = store.get(job_id)
+        video = Path(job.video_path)
+        if not video.is_file():
+            raise VideoNotFoundError(f"Không còn thấy video gốc ở {video}. File đã bị chuyển hoặc xoá?")
+        os.environ["REA_VIDEO_MODELS"] = str(paths.models_dir)
+        put_ffmpeg_first_on_path()
+
+        last = 0.0
+
+        def on_progress(progress: float, stage: str) -> None:
+            nonlocal last
+            now = time.monotonic()
+            if now - last >= PROGRESS_EVERY_S or progress >= 0.98:
+                last = now
+                store.heartbeat(job_id, progress, stage)
+
+        if job.kind is not JobKind.ANALYZE:
+            raise ReaDesktopError("Loại việc này chưa được hỗ trợ.", code="unsupported_kind")
+        run_analysis(
+            video,
+            out,
+            lang=job.options.lang,
+            use_vlm=job.options.use_vlm,
+            ocr=job.options.ocr,
+            asr=job.options.asr,
+            on_progress=on_progress,
+            log_file=log_file,
+        )
+        store.finish_done(job_id, AnalysisSummary.model_validate(read_summary(out)))
+    except BaseException as exc:  # record every failure on the job, then let the process end
+        with log_file.open("a", encoding="utf-8") as f:
+            f.write("\n" + "".join(traceback.format_exception(exc)))
+        code, message = _error_for(exc)
+        store.finish_failed(job_id, code, message)
+    finally:
+        store.close()
+
+
+# ---- supervisor ----------------------------------------------------------------------------------
+
+
+def kill_tree(pid: int, grace_s: float = KILL_GRACE_S) -> None:
+    """Terminate a process and all its children (ffmpeg included): polite first, then forced."""
+    try:
+        root = psutil.Process(pid)
+    except psutil.NoSuchProcess:
+        return
+    procs = [*root.children(recursive=True), root]
+    for p in procs:
+        with contextlib.suppress(psutil.NoSuchProcess):
+            p.terminate()
+    _, alive = psutil.wait_procs(procs, timeout=grace_s)
+    for p in alive:
+        with contextlib.suppress(psutil.NoSuchProcess):
+            p.kill()
+    psutil.wait_procs(alive, timeout=grace_s)
+
+
+class Worker:
+    def __init__(
+        self,
+        paths: AppPaths,
+        max_running: Callable[[], int] = lambda: 1,
+        poll_s: float = 1.0,
+        child_target: Callable[[str, AppPaths], None] = run_job_child,
+    ) -> None:
+        self.paths = paths
+        self.max_running = max_running
+        self.poll_s = poll_s
+        self.child_target = child_target
+        self.ctx = multiprocessing.get_context("spawn")
+
+    def run_once(self) -> Job | None:
+        """Claim one queued job and supervise it to the end. Returns the finished job, or None if idle."""
+        store = JobStore(self.paths)
+        try:
+            store.mark_stale()
+            job = store.claim_next(os.getpid(), self.max_running())
+            if job is None:
+                return None
+            return self._supervise(store, job)
+        finally:
+            store.close()
+
+    def _supervise(self, store: JobStore, job: Job) -> Job:
+        child = self.ctx.Process(
+            target=self.child_target, args=(job.id, self.paths), name=f"job-{job.id[:8]}"
+        )
+        child.start()
+        assert child.pid is not None
+        store.conn.execute("UPDATE jobs SET worker_pid = ? WHERE id = ?", (child.pid, job.id))
+        while True:
+            child.join(self.poll_s)
+            if not child.is_alive():
+                break
+            store.heartbeat(job.id)
+            if store.is_cancel_requested(job.id):
+                log.info("cancelling job %s", job.id)
+                kill_tree(child.pid)
+                child.join(KILL_GRACE_S)
+                store.finish_cancelled(job.id)
+                store.remove_partial_results(job.id)
+                return store.get(job.id)
+        final = store.get(job.id)
+        if final.status is JobStatus.RUNNING:  # child died without recording a result
+            final = store.finish_failed(
+                job.id,
+                "worker_crashed",
+                f"Tiến trình phân tích dừng đột ngột (mã thoát {child.exitcode}). Hãy thử lại.",
+            )
+        return final
+
+    def run_forever(self, stop: threading.Event) -> None:
+        while not stop.is_set():
+            try:
+                if self.run_once() is None:
+                    stop.wait(self.poll_s)
+            except Exception:
+                log.exception("worker loop error")
+                stop.wait(self.poll_s * 5)
