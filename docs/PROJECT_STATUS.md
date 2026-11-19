@@ -1,0 +1,52 @@
+# Trạng thái dự án rea-desktop
+
+Cập nhật lần cuối: 19/11/2026
+
+**Giai đoạn hiện tại: Bước 5, Thiết lập dự án (ĐANG THỰC HIỆN)**
+
+### Tiếp tục từ đây
+
+1. Thiết lập dự án: git, `vendor/rea-video` (subtree, commit `ac47077`), `pyproject.toml` + uv, ruff / pyright / pytest, khung backend chạy được, README, `.env.example`, CI.
+2. Báo cáo Bước 5, chờ duyệt, rồi sang Bước 6 (lập trình theo thứ tự MVP).
+
+## Tổng quan 10 giai đoạn
+
+| # | Giai đoạn | Trạng thái | Đầu ra | Ghi chú |
+|---|---|---|---|---|
+| 1 | Phân tích ý tưởng và yêu cầu | ĐÃ HOÀN THÀNH | `docs/01-prd.md` (bản 1.0) | Duyệt 19/11/2026, đồng ý chia MVP-A / MVP-B |
+| 2 | Kiến trúc hệ thống | ĐÃ HOÀN THÀNH | `docs/02-architecture.md` (bản 1.0) | Duyệt 19/11/2026: pywebview + htmx, Python 3.12, lỗi lấy khung hình xử lý bằng bản vá lúc chạy (phương án A). Quy tắc AI đã cập nhật theo |
+| 3 | Thiết kế dữ liệu | ĐÃ HOÀN THÀNH | `docs/03-data.md` (bản 1.0) | Duyệt 19/11/2026: xoá job vào Thùng rác (`send2trash`), video trùng thì hỏi người dùng |
+| 4 | Giao diện và trải nghiệm | ĐÃ HOÀN THÀNH | `docs/04-ux.md` (bản 1.0), `docs/mockup/index.html` | Duyệt 19/11/2026: thanh bên thu nhỏ được, tab mặc định Các cảnh |
+| 5 | Thiết lập dự án | ĐANG THỰC HIỆN | Khung dự án, README, CI | Chỉ để trên máy, chưa đưa lên GitHub |
+| 6 | Lập trình từng chức năng | CHƯA BẮT ĐẦU | | |
+| 7 | Bảo mật | CHƯA BẮT ĐẦU (có quy tắc) | `docs/07-security.md` | Nguyên tắc đã ghi trong `.claude/rules/security-privacy.md` |
+| 8 | Kiểm thử toàn hệ thống | CHƯA BẮT ĐẦU | `docs/08-test-report.md` | |
+| 9 | Phát hành | CHƯA BẮT ĐẦU | `docs/09-release.md` | |
+| 10 | Bảo trì và phát triển | CHƯA BẮT ĐẦU | `docs/10-maintenance.md` | |
+
+## Những điều đã biết
+
+- **Lõi phân tích:** rea-video (Apache-2.0), commit `ac47077` (18/11/2026). Cần Python 3.12. Có 3 lỗi đã biết, ghi trong `.claude/rules/upstream-rea-video.md`.
+- **Sản phẩm:** app desktop cho chủ dự án và đội ngũ minhtuanmedia, Mac chip Apple + Windows, có giao diện tiếng Việt và cổng MCP cho Claude / Codex / ChatGPT desktop (thử nghiệm).
+- **Tốc độ đo được:** video 19 giây mất 1 phút 37 giây trên M1 Pro (đã có model); ước tính video 1 phút mất 3–4 phút.
+- **AI dùng để phát triển:** Claude Code.
+
+## Câu hỏi còn mở
+
+- Đội ngũ có ai chỉ dùng ChatGPT (không dùng Claude / Codex) không? (từ PRD, không chặn tiến độ)
+- Có sẵn máy Windows để thử ở MVP-B không? (cần trước MVP-B)
+
+## Ngoại lệ đã đồng ý
+
+- 19/11/2026: Trong Bước 5, Claude được tự commit 3 mốc (tài liệu + quy tắc; `vendor/rea-video`; khung dự án) khi mỗi mốc kiểm tra đạt, rồi báo lại. Không push. Commit đầu tiên nằm trên `main` (bắt buộc để có lịch sử git); phần còn lại làm trên nhánh `chore/project-setup`.
+
+## Nhật ký thay đổi trạng thái
+
+- 19/11/2026: Giao diện 1.0 được duyệt. Bắt đầu Bước 5. Chủ dự án cho phép commit các mốc Bước 5, chưa đưa lên GitHub.
+- 19/11/2026: Sửa giao diện theo góp ý (thanh bên thu nhỏ, tab mặc định Các cảnh), bản 0.2 chờ duyệt.
+- 19/11/2026: Thiết kế dữ liệu 1.0 được duyệt. Viết `docs/04-ux.md` 0.1 và bản phác thảo giao diện, Bước 4 chờ duyệt.
+- 19/11/2026: Kiến trúc 1.0 được duyệt (phương án A). Cập nhật CLAUDE.md và quy tắc AI. Viết bản nháp thiết kế dữ liệu 0.1, Bước 3 chờ duyệt.
+- 19/11/2026: Đo tốc độ thật bằng Python 3.12, phát hiện 3 lỗi của lõi. Kiến trúc 0.2 chờ duyệt.
+- 19/11/2026: PRD được duyệt, chuyển sang Bước 2. Viết bản nháp kiến trúc 0.1. Tạm dừng khi đang đo tốc độ.
+- 19/11/2026: Viết bản nháp PRD 0.1 sau 3 nhóm câu hỏi. Bước 1 chuyển sang CHỜ XÁC NHẬN.
+- 19/11/2026: Áp dụng quy trình 10 giai đoạn. Xác định dự án đang ở Bước 1. Các quyết định kiến trúc / công nghệ trước đó chuyển thành bản nháp chờ duyệt ở Bước 2.

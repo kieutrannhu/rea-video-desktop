@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rea-desktop phác thảo</title>
+<style>
+:root{
+  --bg:#f6f6f8;--panel:#ffffff;--side:#efeff3;--text:#1d1d22;--muted:#6b6b76;--line:#e2e2e8;
+  --accent:#4f46e5;--accent-soft:#eef0ff;--ok:#15803d;--ok-soft:#e8f6ec;--warn:#a16207;--warn-soft:#fdf6e3;
+  --err:#b91c1c;--err-soft:#fdecec;
+  --c-live:#2563eb;--c-ai:#db2777;--c-3d:#7c3aed;--c-code:#0d9488;--c-screen:#d97706;--c-still:#64748b;
+  --r:8px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141418;--panel:#1d1d23;--side:#18181d;--text:#ececf1;--muted:#9a9aa6;--line:#2c2c35;
+  --accent:#8b85ff;--accent-soft:#25244a;--ok:#4ade80;--ok-soft:#173222;--warn:#facc15;--warn-soft:#332b10;
+  --err:#f87171;--err-soft:#3a1a1a;
+}}
+:root[data-theme="dark"]{
+  --bg:#141418;--panel:#1d1d23;--side:#18181d;--text:#ececf1;--muted:#9a9aa6;--line:#2c2c35;
+  --accent:#8b85ff;--accent-soft:#25244a;--ok:#4ade80;--ok-soft:#173222;--warn:#facc15;--warn-soft:#332b10;
+  --err:#f87171;--err-soft:#3a1a1a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+.mockbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:#000;color:#fff;font-size:12px}
+.mockbar select,.mockbar button{font:inherit;background:#222;color:#fff;border:1px solid #444;border-radius:6px;padding:4px 8px}
+.app{display:flex;min-height:calc(100vh - 40px);max-width:1280px;margin:16px auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);min-width:0}
+.side{width:200px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px;transition:width .15s}
+.brandrow{display:flex;align-items:center;justify-content:space-between;padding:0 0 12px 8px}
+.brand{font-weight:700;font-size:16px;white-space:nowrap}
+.collapse{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:var(--muted)}
+.collapse:hover{background:var(--line);color:var(--text)}
+.nav{all:unset;cursor:pointer;padding:8px;border-radius:var(--r);color:var(--text);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.ico{width:18px;height:18px;flex:none}
+.side .ring{display:none}
+.side.collapsed{width:60px;padding:16px 8px}
+.side.collapsed .brand,.side.collapsed .lbl,.side.collapsed .runtext{display:none}
+.side.collapsed .brandrow{padding:0 0 12px;justify-content:center}
+.side.collapsed .nav{justify-content:center;padding:9px 0}
+.side.collapsed .running{padding:6px 0;display:grid;place-items:center}
+.side.collapsed .ring{display:block}
+.side.collapsed .collapse svg{transform:rotate(180deg)}
+.nav:hover{background:var(--line)}.nav.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.running{margin-top:auto;border:1px solid var(--line);border-radius:var(--r);padding:8px;font-size:12px;cursor:pointer;background:var(--panel)}
+main{flex:1;padding:24px 28px;min-width:0;overflow:auto}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}
+.sub{color:var(--muted);margin:0 0 20px}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:var(--r);padding:7px 14px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{padding:3px 10px;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:48px 16px;text-align:center;color:var(--muted);background:var(--bg)}
+.drop strong{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:16px;background:var(--panel)}
+.opts{display:grid;gap:8px;margin:16px 0}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r)}
+.opt.dim{opacity:.5}
+.muted{color:var(--muted)}.small{font-size:12px}
+.note{border-radius:var(--r);padding:10px 14px;margin:12px 0;border:1px solid}
+.note.warn{background:var(--warn-soft);border-color:var(--warn);}
+.note.err{background:var(--err-soft);border-color:var(--err)}
+.note.info{background:var(--accent-soft);border-color:var(--accent)}
+.steps{list-style:none;padding:0;margin:16px 0;display:grid;gap:6px}
+.steps li{display:flex;gap:10px;align-items:center}
+.dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;border:1px solid var(--line);flex:none}
+.dot.done{background:var(--ok);border-color:var(--ok);color:#fff}.dot.now{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
+.mix{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:20px 0 16px;overflow-x:auto}
+.tab{all:unset;cursor:pointer;padding:8px 12px;border-bottom:2px solid transparent;color:var(--muted);white-space:nowrap}
+.tab.on{border-color:var(--accent);color:var(--text);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.shot{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.thumb{aspect-ratio:16/9;display:grid;place-items:center;color:#fff;font-size:12px}
+.shot .body{padding:10px;display:grid;gap:6px;font-size:13px}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;color:#fff}
+.tag.flag{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+.prompt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--bg);border-radius:6px;padding:6px 8px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:calc(3em + 12px)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+th{color:var(--muted);font-weight:500}
+.mini{width:56px;height:32px;border-radius:4px}
+.st{font-size:12px;padding:1px 8px;border-radius:10px}.st.ok{background:var(--ok-soft);color:var(--ok)}.st.err{background:var(--err-soft);color:var(--err)}.st.run{background:var(--accent-soft);color:var(--accent)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;font-size:12px;margin:8px 0}
+label.f{display:grid;gap:4px;margin:10px 0}input[type=text],input[type=password],select.f{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text)}
+.check{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--text);color:var(--panel);padding:8px 14px;border-radius:var(--r);font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+.toast.show{opacity:1}
+.skel{background:linear-gradient(90deg,var(--line),var(--bg),var(--line));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:6px;height:14px;margin:6px 0}
+@keyframes sk{to{background-position:-200% 0}}
+.screen{display:none}.screen.on{display:block}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);max-width:420px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+@media (max-width:720px){.app{flex-direction:column;margin:0;border-radius:0}.side{width:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}.running{margin-top:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="mockbar">
+  <b>BẢN PHÁC THẢO</b> · dữ liệu giả, không chạy thật ·
+  Màn hình <select id="pick"></select>
+  Giao diện <select id="theme"><option value="">Theo máy</option><option value="light">Sáng</option><option value="dark">Tối</option></select>
+  Trạng thái <select id="state"><option value="normal">Bình thường</option><option value="empty">Trống</option><option value="error">Lỗi</option><option value="loading">Đang tải</option></select>
+</div>
+
+<div class="app">
+  <nav class="side" id="side">
+    <div class="brandrow">
+      <div class="brand">rea-desktop</div>
+      <button class="collapse" id="collapse" title="Thu nhỏ thanh bên" aria-label="Thu nhỏ thanh bên"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    </div>
+    <button class="nav" data-go="s1" title="Phân tích"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span class="lbl">Phân tích</span></button>
+    <button class="nav" data-go="s4" title="Lịch sử"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="lbl">Lịch sử</span></button>
+    <button class="nav" data-go="s5" title="Kết nối AI"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/></svg><span class="lbl">Kết nối AI</span></button>
+    <button class="nav" data-go="s6" title="Cài đặt"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Cài đặt</span></button>
+    <div class="running" data-go="s2" title="Đang phân tích quang-cao-nuoc-ep.mp4 · 42%">
+      <div class="runtext">
+        <div class="muted">Đang phân tích</div>
+        <div>quang-cao-nuoc-ep.mp4</div>
+        <div class="bar" style="margin-top:6px"><i style="width:42%"></i></div>
+        <div class="muted">42% · Phân loại từng cảnh</div>
+      </div>
+      <svg class="ring" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="39.6 94.2" transform="rotate(-90 18 18)"/><text x="18" y="22" text-anchor="middle" font-size="10" fill="currentColor">42</text></svg>
+    </div>
+  </nav>
+
+  <main>
+    <!-- S0 -->
+    <section class="screen" id="s0" data-name="S0 · Khởi tạo lần đầu">
+      <h1>Chuẩn bị lần đầu</h1>
+      <p class="sub">App cần tải khoảng 460 MB dữ liệu phân tích. Chỉ tải một lần, sau đó chạy không cần mạng.</p>
+      <div class="card">
+        <div class="check"><span>ffmpeg (đi kèm app)</span><span class="st ok">✓ Sẵn sàng</span></div>
+        <div class="check"><span>Tách âm thanh · 216 MB</span><span class="st ok">✓ Đã tải</span></div>
+        <div class="check"><div style="flex:1"><div>Nhận dạng giọng nói · 160 MB</div><div class="bar" style="margin-top:6px"><i style="width:63%"></i></div></div><span class="muted">63% · còn khoảng 1 phút</span></div>
+        <div class="check"><span>Model khác · 80 MB</span><span class="muted">Đang chờ</span></div>
+        <div class="check err-row"><span>Nhận diện người nói</span><span class="st err">✗ Lỗi</span></div>
+      </div>
+      <div class="note warn">⚠ <b>Bỏ qua nhận diện người nói.</b> File model từ nguồn gốc không khớp mã kiểm tra (lỗi đã biết). Báo cáo sẽ không có phần "ai đang nói", các phần khác vẫn đầy đủ.</div>
+      <div class="row"><button class="btn">Ẩn xuống, tải ngầm</button><button class="btn">Thử lại mục lỗi</button></div>
+    </section>
+
+    <!-- S1 -->
+    <section class="screen" id="s1" data-name="S1 · Phân tích">
+      <h1>Phân tích video</h1>
+      <p class="sub">App xem từng cảnh được làm thế nào, tách âm thanh và gợi ý cách làm lại. Mọi thứ chạy trên máy bạn.</p>
+      <div class="drop" id="drop"><strong>Kéo video vào đây</strong>hoặc <button class="btn sm" id="pickfile">Chọn file</button><div class="small" style="margin-top:8px">mp4, mov, mkv, webm</div></div>
+      <div class="opts">
+        <b>Tạo prompt cho từng cảnh</b>
+        <label class="opt"><input type="radio" name="p" checked><span><b>Bằng Claude / Codex</b> (khuyên dùng)<br><span class="muted small">Sau khi phân tích, nhờ Claude viết prompt. Không tốn thêm phí ngoài gói bạn đang dùng. Cần kết nối một lần ở mục Kết nối AI.</span></span></label>
+        <label class="opt dim"><input type="radio" name="p" disabled><span><b>Bằng VLM trong app</b><br><span class="muted small">Có prompt ngay khi phân tích xong, tính phí API mỗi video. Chưa cấu hình · <a href="#" data-go="s6">Cài đặt VLM</a></span></span></label>
+        <label class="opt"><input type="radio" name="p"><span><b>Không tạo prompt</b><br><span class="muted small">Chỉ phân tích cách làm, âm thanh và phụ đề.</span></span></label>
+        <span class="muted small">Báo cáo hiện có bằng tiếng Anh.</span>
+      </div>
+      <button class="btn primary" id="go">Phân tích</button>
+      <h2>Gần đây</h2>
+      <div class="list-normal"><table><tbody id="recent"></tbody></table></div>
+      <div class="list-empty muted">Chưa có video nào. Thả video đầu tiên vào ô phía trên.</div>
+    </section>
+
+    <!-- S2 -->
+    <section class="screen" id="s2" data-name="S2 · Tiến độ">
+      <h1>quang-cao-nuoc-ep.mp4</h1>
+      <p class="sub">1 phút 12 giây · bắt đầu lúc 15:40</p>
+      <div class="st-normal">
+        <div class="bar"><i style="width:42%"></i></div>
+        <p class="muted small">42% · đã chạy 1 phút 20 giây · còn khoảng 2 phút</p>
+        <ul class="steps">
+          <li><span class="dot done">✓</span>Cắt cảnh</li>
+          <li><span class="dot done">✓</span>Tách âm thanh</li>
+          <li><span class="dot done">✓</span>Đọc chữ và lời thoại</li>
+          <li><span class="dot now">4</span><b>Phân loại từng cảnh</b> <span class="muted small">cảnh 31 / 70</span></li>
+          <li><span class="dot">5</span><span class="muted">Tạo báo cáo</span></li>
+        </ul>
+        <p class="muted small">Bạn có thể đóng màn hình này, việc phân tích vẫn chạy.</p>
+        <button class="btn" id="cancel">Huỷ</button>
+      </div>
+      <div class="st-error">
+        <div class="note err"><b>Không phân tích xong video này.</b><br>Không đọc được phần hình ảnh của video, có thể file bị hỏng hoặc dùng định dạng lạ. Thử xuất lại video sang mp4 (H.264) rồi phân tích lại.
+          <details style="margin-top:8px"><summary class="small">Chi tiết kỹ thuật</summary><pre>error_code: video_unreadable
+ffmpeg: moov atom not found</pre></details>
+        </div>
+        <div class="row"><button class="btn primary">Thử lại</button><button class="btn" data-go="s1">Chọn video khác</button></div>
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section class="screen" id="s3" data-name="S3 · Kết quả">
+      <div class="row" style="justify-content:space-between">
+        <div><h1>quang-cao-nuoc-ep.mp4</h1><p class="sub" style="margin:0">1 phút 12 giây · 70 cảnh · phân tích lúc 15:43</p></div>
+        <div class="row"><button class="btn">Mở báo cáo đầy đủ</button><button class="btn">Mở thư mục</button></div>
+      </div>
+      <div class="mix"><i style="width:62%;background:var(--c-live)"></i><i style="width:25%;background:var(--c-ai)"></i><i style="width:9%;background:var(--c-code)"></i><i style="width:4%;background:var(--c-still)"></i></div>
+      <div class="legend"><span><i class="sw" style="background:var(--c-live)"></i>Quay thật 62%</span><span><i class="sw" style="background:var(--c-ai)"></i>AI tạo 25%</span><span><i class="sw" style="background:var(--c-code)"></i>Dựng code 9%</span><span><i class="sw" style="background:var(--c-still)"></i>Ảnh tĩnh 4%</span></div>
+      <div class="note info" id="noprompt">Prompt từng cảnh chưa có. Mở Claude và dán câu lệnh này, Claude sẽ xem từng cảnh và viết prompt:
+        <pre>Viết prompt cho từng cảnh của video "quang-cao-nuoc-ep.mp4" trong rea-desktop</pre>
+        <div class="row"><button class="btn sm copy">Sao chép câu lệnh</button><button class="btn sm" data-go="s6">Hoặc bật VLM</button></div></div>
+      <div class="tabs"><button class="tab on" data-tab="t1">Các cảnh</button><button class="tab" data-tab="t2">Âm thanh và chữ</button><button class="tab" data-tab="t3">Kế hoạch làm lại</button><button class="tab" data-tab="t4">Báo cáo đầy đủ</button></div>
+      <div class="tabp" id="t1">
+        <div class="row" style="margin-bottom:12px"><button class="btn sm">Tất cả (70)</button><button class="btn sm">⚠ Cần soát lại (9)</button><button class="btn sm">AI tạo (18)</button><button class="btn sm">Quay thật (44)</button></div>
+        <div class="grid" id="shots"></div>
+        <div class="loading-only"><div class="skel"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:80%"></div></div>
+      </div>
+      <div class="tabp" id="t2" hidden>
+        <table><tbody>
+          <tr><td>Giọng nói</td><td class="muted">nữ, giọng thật</td><td><button class="btn sm">▶ Nghe</button> <button class="btn sm">Lưu file</button></td></tr>
+          <tr><td>Nhạc nền</td><td class="muted">thư viện nhạc, 118 BPM</td><td><button class="btn sm">▶ Nghe</button> <button class="btn sm">Lưu file</button></td></tr>
+          <tr><td>Hiệu ứng</td><td class="muted">12 tiếng, khớp chữ bật lên</td><td><button class="btn sm">▶ Nghe</button> <button class="btn sm">Lưu file</button></td></tr>
+        </tbody></table>
+        <h2>Phụ đề</h2><button class="btn sm">Lưu phụ đề SRT</button>
+        <pre>00:00.0 → 00:02.1  Ép một ly mất bao lâu?
+00:02.1 → 00:04.8  Chỉ 30 giây với máy mới này
+00:04.8 → 00:07.0  Không cần gọt vỏ</pre>
+      </div>
+      <div class="tabp" id="t3" hidden>
+        <table><thead><tr><th>Cách làm</th><th>Cảnh</th><th>Thời lượng</th><th>Ghi chú</th></tr></thead><tbody>
+          <tr><td><i class="sw" style="background:var(--c-live)"></i>Quay thật</td><td>44</td><td>45 giây</td><td>1 bối cảnh bếp, 2 vị trí máy, điện thoại trên giá</td></tr>
+          <tr><td><i class="sw" style="background:var(--c-ai)"></i>Tạo bằng AI</td><td>18</td><td>18 giây</td><td>Gom được 5 lượt tạo</td></tr>
+          <tr><td><i class="sw" style="background:var(--c-code)"></i>Dựng code</td><td>6</td><td>6 giây</td><td>Chữ chạy, bảng giá</td></tr>
+          <tr><td>Tư liệu cần chuẩn bị</td><td colspan="3">Ảnh sản phẩm, logo</td></tr>
+        </tbody></table>
+      </div>
+      <div class="tabp" id="t4" hidden><div class="card muted">Báo cáo đầy đủ của lõi rea-video (tiếng Anh) hiển thị ở đây, trong khung riêng.</div></div>
+    </section>
+
+    <!-- S4 -->
+    <section class="screen" id="s4" data-name="S4 · Lịch sử">
+      <div class="row" style="justify-content:space-between"><h1>Lịch sử</h1><input type="text" placeholder="Tìm theo tên video"></div>
+      <div class="list-normal">
+        <table><thead><tr><th></th><th>Video</th><th>Ngày</th><th>Độ dài</th><th>Cảnh</th><th>Trạng thái</th><th>Prompt</th><th>Dung lượng</th><th></th></tr></thead><tbody id="hist"></tbody></table>
+        <p class="muted small">Đang dùng 312 MB · lưu tại ~/Library/Application Support/rea-desktop</p>
+      </div>
+      <div class="list-empty card" style="text-align:center;padding:40px">
+        <p>Chưa có video nào được phân tích.</p><button class="btn primary" data-go="s1">Phân tích video đầu tiên</button>
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section class="screen" id="s5" data-name="S5 · Kết nối AI">
+      <h1>Kết nối AI</h1>
+      <p class="sub">Kết nối một lần để Claude hoặc Codex tự phân tích video và viết prompt cho bạn. Không tốn thêm phí ngoài gói bạn đang dùng.</p>
+      <div class="note info">Lần cuối Claude gọi app: 10 phút trước</div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+        <div class="card"><b>Claude Desktop</b><ol class="small"><li>Bấm nút bên dưới (app hỏi lại trước khi ghi).</li><li>Thoát hẳn và mở lại Claude Desktop.</li></ol><button class="btn primary sm">Tự thêm vào Claude Desktop</button> <button class="btn sm copy">Sao chép thủ công</button></div>
+        <div class="card"><b>Claude Code</b><p class="small">Dán lệnh này vào Terminal:</p><pre>claude mcp add rea-desktop -- "/Applications/rea-desktop.app/Contents/MacOS/rea-desktop" mcp</pre><button class="btn sm copy">Sao chép</button></div>
+        <div class="card"><b>Codex / ChatGPT desktop</b> <span class="st run">ChatGPT: thử nghiệm</span><p class="small">Thêm vào <code>~/.codex/config.toml</code>:</p><pre>[mcp_servers.rea-desktop]
+command = "/Applications/rea-desktop.app/Contents/MacOS/rea-desktop"
+args = ["mcp"]</pre><button class="btn sm copy">Sao chép</button></div>
+      </div>
+      <h2>Câu mẫu để thử</h2>
+      <pre>Phân tích video ~/Downloads/quang-cao.mp4 và viết prompt cho từng cảnh</pre>
+    </section>
+
+    <!-- S6 -->
+    <section class="screen" id="s6" data-name="S6 · Cài đặt">
+      <h1>Cài đặt</h1>
+      <h2>VLM (tuỳ chọn)</h2>
+      <div class="note warn">Khi bật, khung hình và đoạn video ngắn sẽ được gửi tới dịch vụ này (thường ở nước ngoài) và tính phí theo lượt.</div>
+      <label class="row"><input type="checkbox"> Bật VLM</label>
+      <label class="f">Địa chỉ dịch vụ (base URL)<input type="text" placeholder="https://generativelanguage.googleapis.com/v1beta/openai"></label>
+      <label class="f">Tên model<input type="text" placeholder="gemini-2.5-flash"></label>
+      <label class="f">API key<input type="password" value="xxxxxxxxxxxx"></label>
+      <button class="btn">Kiểm tra kết nối</button>
+      <h2>Phân tích</h2>
+      <label class="f">Số video chạy cùng lúc<select class="f"><option>1 (khuyên dùng)</option><option>2</option></select></label>
+      <h2>Dữ liệu</h2>
+      <p class="small">~/Library/Application Support/rea-desktop · 312 MB</p>
+      <div class="row"><button class="btn">Mở thư mục</button><button class="btn">Dựng lại lịch sử</button></div>
+      <h2>Giới thiệu</h2>
+      <p class="small muted">rea-desktop 0.1.0 · lõi rea-video ac47077 (Apache-2.0) · ffmpeg (LGPL) · <a href="#">Giấy phép bên thứ ba</a></p>
+    </section>
+  </main>
+</div>
+
+<dialog id="dup"><h3 style="margin-top:0">Video này đã được phân tích</h3><p>quang-cao-nuoc-ep.mp4 đã phân tích lúc 15:43 hôm nay.</p><div class="row"><button class="btn primary" data-go="s3" data-close>Mở kết quả cũ</button><button class="btn" data-go="s2" data-close>Phân tích lại</button></div></dialog>
+<dialog id="del"><h3 style="margin-top:0">Xoá kết quả?</h3><p>Chuyển kết quả phân tích <b>abc.mp4</b> (20 MB) vào Thùng rác. Video gốc không bị ảnh hưởng.</p><div class="row"><button class="btn primary" data-close data-toast="Đã chuyển vào Thùng rác">Chuyển vào Thùng rác</button><button class="btn" data-close>Thôi</button></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const kinds={live:["Quay thật","--c-live"],ai:["AI tạo","--c-ai"],code:["Dựng code","--c-code"],still:["Ảnh tĩnh","--c-still"],screen:["Quay màn hình","--c-screen"]};
+const shots=[["live",.91,"00:00–00:02",0],["ai",.73,"00:02–00:04",1],["ai",.58,"00:04–00:05",0],["live",.88,"00:05–00:08",0],["code",.53,"00:08–00:09",0],["ai",.81,"00:09–00:11",1],["live",.63,"00:11–00:13",0],["still",.75,"00:13–00:14",0]];
+const sample="Close-up of a glass juicer on a marble kitchen counter, a hand drops sliced oranges in, juice pours, soft morning window light, handheld, 9:16";
+function renderShots(withPrompt){
+  document.getElementById("shots").innerHTML=shots.map(([k,p,t,_],i)=>{const [n,c]=kinds[k];const low=p<.6;
+    return `<div class="shot"><div class="thumb" style="background:var(${c})">Cảnh ${i+1}</div><div class="body">
+    <div class="row" style="justify-content:space-between"><span class="muted small">${t}</span><span class="tag" style="background:var(${c})">${n} ${Math.round(p*100)}%</span></div>
+    ${low?'<span class="tag flag">⚠ Cần soát lại</span>':''}
+    ${withPrompt?`<div class="prompt">${sample}</div><div class="row"><button class="btn sm copy">Sao chép prompt</button><button class="btn sm">Xem đủ</button></div>`:'<span class="muted small">Chưa có prompt</span>'}
+    </div></div>`}).join("");
+}
+const hist=[["quang-cao-nuoc-ep.mp4","Hôm nay 15:43","1:12",70,"ok","Chưa có","64 MB","--c-live"],["review-may-xay.mov","Hôm nay 10:05","0:45",22,"ok","Claude","31 MB","--c-ai"],["intro-app.mp4","Hôm qua","1:10",12,"err","—","2 MB","--c-code"],["unboxing.mp4","17/11","0:19",10,"ok","VLM","20 MB","--c-live"]];
+document.getElementById("hist").innerHTML=hist.map(h=>`<tr><td><div class="mini" style="background:var(${h[7]})"></div></td><td>${h[0]}</td><td class="muted">${h[1]}</td><td>${h[2]}</td><td>${h[3]}</td><td><span class="st ${h[4]}">${h[4]==="ok"?"Xong":"Lỗi"}</span></td><td>${h[5]}</td><td class="muted">${h[6]}</td><td class="row"><button class="btn sm" data-go="s3">Mở</button><button class="btn sm" data-dlg="del">Xoá</button></td></tr>`).join("");
+document.getElementById("recent").innerHTML=hist.slice(0,3).map(h=>`<tr><td><div class="mini" style="background:var(${h[7]})"></div></td><td>${h[0]}</td><td class="muted">${h[1]}</td><td><span class="st ${h[4]}">${h[4]==="ok"?"Xong":"Lỗi"}</span></td><td><button class="btn sm" data-go="s3">Mở</button></td></tr>`).join("");
+
+const screens=[...document.querySelectorAll(".screen")];
+const pick=document.getElementById("pick");
+pick.innerHTML=screens.map(s=>`<option value="${s.id}">${s.dataset.name}</option>`).join("")+'<option value="s3p">S3 · Kết quả (đã có prompt)</option>';
+let state="normal";
+function show(id){
+  const withPrompt=id==="s3p"; if(withPrompt) id="s3";
+  screens.forEach(s=>s.classList.toggle("on",s.id===id));
+  document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n.dataset.go===id||(id==="s3"&&n.dataset.go==="s4")||(id==="s2"&&n.dataset.go==="s1")));
+  pick.value=withPrompt?"s3p":id;
+  renderShots(withPrompt);
+  document.getElementById("noprompt").hidden=withPrompt;
+  applyState();
+}
+function applyState(){
+  document.querySelectorAll(".list-normal,.st-normal").forEach(e=>e.hidden=state==="empty"||state==="error");
+  document.querySelectorAll(".list-empty").forEach(e=>e.hidden=state!=="empty");
+  document.querySelectorAll(".st-error").forEach(e=>e.hidden=state!=="error");
+  document.querySelectorAll(".st-normal").forEach(e=>e.hidden=state==="error");
+  document.querySelectorAll(".loading-only").forEach(e=>e.hidden=state!=="loading");
+  document.getElementById("shots").hidden=state==="loading";
+}
+function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2000)}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-go],[data-tab],.copy,[data-dlg],#go,#pickfile,#cancel,[data-close]");if(!t)return;
+  if(t.matches("a"))e.preventDefault();
+  if(t.dataset.close!==undefined){t.closest("dialog").close(); if(t.dataset.toast)toast(t.dataset.toast);}
+  if(t.dataset.go)show(t.dataset.go);
+  if(t.dataset.tab){document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));document.querySelectorAll(".tabp").forEach(p=>p.hidden=p.id!==t.dataset.tab);}
+  if(t.classList.contains("copy"))toast("Đã sao chép");
+  if(t.dataset.dlg)document.getElementById(t.dataset.dlg).showModal();
+  if(t.id==="go"||t.id==="pickfile")document.getElementById("dup").showModal();
+  if(t.id==="cancel"&&confirm("Huỷ phân tích video này?"))toast("Đã huỷ");
+});
+pick.onchange=()=>show(pick.value);
+const side=document.getElementById("side");
+function setMini(on){side.classList.toggle("collapsed",on);const b=document.getElementById("collapse");b.title=b.ariaLabel=on?"Mở rộng thanh bên":"Thu nhỏ thanh bên";try{localStorage.setItem("sideMini",on?"1":"0")}catch(e){}}
+document.getElementById("collapse").onclick=()=>setMini(!side.classList.contains("collapsed"));
+try{if(localStorage.getItem("sideMini")==="1")setMini(true)}catch(e){}
+document.getElementById("theme").onchange=e=>{e.target.value?document.documentElement.dataset.theme=e.target.value:delete document.documentElement.dataset.theme};
+document.getElementById("state").onchange=e=>{state=e.target.value;applyState()};
+show("s1");
+</script>
+</body>
+</html>

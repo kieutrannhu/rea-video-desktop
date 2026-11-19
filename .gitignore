@@ -1,0 +1,36 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.pyright/
+build/
+dist/
+
+# Node / Tauri
+node_modules/
+app/dist/
+app/src-tauri/target/
+
+# Kết quả phân tích, model, video lớn
+out/
+models/
+*.onnx
+*.mp4
+*.mov
+*.mkv
+!tests/fixtures/*.mp4
+
+# Bí mật
+.env*
+*.p12
+*.pfx
+*.pem
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+
+# Cài đặt Claude Code riêng của từng máy
+.claude/settings.local.json
