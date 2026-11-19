@@ -1,0 +1,6 @@
+{# rel: file path inside the job folder; label (optional): button text #}
+{% if can_save %}
+<button class="btn sm" hx-post="/jobs/{{ job.id }}/save" hx-vals='{"rel": "{{ rel }}"}' hx-target="#dialog">{{ label or t.save_file }}</button>
+{% else %}
+<a class="btn sm" href="/jobs/{{ job.id }}/files/{{ rel }}" download>{{ label or t.download }}</a>
+{% endif %}

@@ -91,13 +91,56 @@
     toast.classList.add("show");
     setTimeout(() => toast.classList.remove("show"), 2000);
   }
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (err) {
+      // Some webviews block the async clipboard API: fall back to a hidden textarea.
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    }
+  }
   document.body.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-copy]");
     if (!btn) return;
-    try {
-      await navigator.clipboard.writeText(btn.dataset.copy);
-      showToast(toast.dataset.copied);
-    } catch (err) { /* clipboard blocked: nothing to do */ }
+    if (await copyText(btn.dataset.copy)) showToast(toast.dataset.copied);
+  });
+
+  // ---- result screen: tabs, filters, long prompts --------------------------------------------
+  document.body.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-tab]");
+    if (tab) {
+      document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b === tab));
+      document.querySelectorAll(".tabp").forEach((p) => { p.hidden = p.id !== tab.dataset.tab; });
+      const frame = document.querySelector("#" + tab.dataset.tab + " iframe[data-src]");
+      if (frame && !frame.src) frame.src = frame.dataset.src; // load the big report only when asked
+      return;
+    }
+    const filter = e.target.closest("[data-filter]");
+    if (filter) {
+      document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("on", b === filter));
+      const f = filter.dataset.filter;
+      document.querySelectorAll(".shot").forEach((card) => {
+        card.hidden = !(f === "all" || (f === "low" && card.dataset.low === "1") ||
+                        (f.startsWith("made:") && card.dataset.made === f.slice(5)));
+      });
+      return;
+    }
+    const more = e.target.closest("[data-toggle-prompt]");
+    if (more) {
+      const box = more.closest(".body").querySelector(".prompt");
+      const open = box.classList.toggle("open");
+      more.textContent = open ? more.dataset.less : more.dataset.more;
+    }
   });
 
   // Flash messages fade out on their own.

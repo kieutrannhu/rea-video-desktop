@@ -17,6 +17,7 @@ dependencies = [
   "keyring>=25",                 # VLM API key in Keychain / Credential Manager
   "send2trash>=1.8",             # delete job = move to Trash (docs/03-data.md)
   "psutil>=5.9",                 # cancel jobs incl. child ffmpeg processes on Windows
+  "markdown-it-py>=3",
 ]
 
 [project.scripts]

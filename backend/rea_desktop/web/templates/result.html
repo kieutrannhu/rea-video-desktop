@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="row between">
+  <div>
+    <h1 class="ellipsis">{{ job.video_name }}</h1>
+    <p class="sub nomargin">{{ job.duration_s | duration }} · {{ t.result_shots.format(n=job.shot_count or 0) }} · {{ t.result_analyzed.format(when=job.finished_at | local_time) }}
+      {% if job.vlm_used %} · <span class="st run">{{ t.result_vlm_used }}</span>{% endif %}
+      {% if job.reviewed_by %} · <span class="st ok">{{ job.reviewed_by }}</span>{% endif %}
+      {% if video_missing %} · <span class="st mutedst">{{ t.result_video_missing }}</span>{% endif %}</p>
+  </div>
+  <div class="row">
+    {% if result.has_report %}<button class="btn" hx-post="/jobs/{{ job.id }}/open-report" hx-swap="none">{{ t.open_report_external }}</button>{% endif %}
+    <button class="btn" hx-post="/jobs/{{ job.id }}/open-folder" hx-swap="none">{{ t.open_folder }}</button>
+  </div>
+</div>
+
+{% set mix = made_mix(job) %}
+<div class="mix">{% for key, name, ratio in mix %}<i class="m-{{ key }}" style="width: {{ (ratio * 100) | round(1) }}%"></i>{% endfor %}</div>
+<div class="legend">{% for key, name, ratio in mix %}<span><i class="sw m-{{ key }}"></i>{{ name }} {{ (ratio * 100) | round | int }}%</span>{% endfor %}</div>
+
+{% set with_prompt = result.shots | selectattr("prompt") | list %}
+{% if not with_prompt %}
+<div class="note info">
+  {{ t.no_prompt_banner }}
+  <pre>{{ claude_cmd }}</pre>
+  <div class="row">
+    <button class="btn sm" data-copy="{{ claude_cmd }}">{{ t.copy_command }}</button>
+    <a class="btn sm" href="/settings">{{ t.or_enable_vlm }}</a>
+    <span class="muted small">{{ t.no_prompt_mcp_note }}</span>
+  </div>
+</div>
+{% endif %}
+
+<div class="tabs" role="tablist">
+  <button class="tab on" role="tab" data-tab="t-shots">{{ t.tab_shots }}</button>
+  <button class="tab" role="tab" data-tab="t-audio">{{ t.tab_audio }}</button>
+  <button class="tab" role="tab" data-tab="t-remake">{{ t.tab_remake }}</button>
+  <button class="tab" role="tab" data-tab="t-report">{{ t.tab_report }}</button>
+</div>
+
+{# ---- shots ---- #}
+<section class="tabp" id="t-shots">
+  {% set low_count = result.shots | selectattr("low_confidence") | list | length %}
+  <div class="row filters">
+    <button class="btn sm on" data-filter="all">{{ t.filter_all }} ({{ result.shots | length }})</button>
+    {% if low_count %}<button class="btn sm" data-filter="low">{{ t.filter_low }} ({{ low_count }})</button>{% endif %}
+    {% for key, c in made_counts %}<button class="btn sm" data-filter="made:{{ key }}">{{ made_label(key) if key != "unknown" else t.unknown_made }} ({{ c[0] }})</button>{% endfor %}
+  </div>
+  <div class="grid">
+    {% for s in result.shots %}
+    <article class="shot" data-made="{{ s.made or 'unknown' }}" data-low="{{ '1' if s.low_confidence else '0' }}">
+      {% if s.thumb %}<img class="thumb" loading="lazy" src="/jobs/{{ job.id }}/files/{{ s.thumb }}" alt="{{ t.shot_n.format(n=s.index) }}">
+      {% else %}<div class="thumb empty">{{ t.shot_n.format(n=s.index) }}</div>{% endif %}
+      <div class="body">
+        <div class="row between">
+          <span class="muted small">{{ t.shot_n.format(n=s.index) }} · {{ s.start_s | duration }}–{{ s.end_s | duration }}</span>
+          {% if s.made %}<span class="tag m-{{ s.made }}">{{ made_label(s.made) }}{% if s.p is not none %} {{ (s.p * 100) | round | int }}%{% endif %}</span>{% endif %}
+        </div>
+        {% if s.low_confidence %}<span class="tag flag">{{ t.needs_review }}</span>{% endif %}
+        {% if s.prompt %}
+        <div class="prompt">{{ s.prompt }}</div>
+        <div class="row">
+          <button class="btn sm" data-copy="{{ s.prompt }}">{{ t.copy_prompt }}</button>
+          <button class="btn sm" data-toggle-prompt data-more="{{ t.show_full }}" data-less="{{ t.show_less }}">{{ t.show_full }}</button>
+        </div>
+        {% else %}
+        <span class="muted small">{{ t.no_prompt }}</span>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+{# ---- audio and text ---- #}
+<section class="tabp" id="t-audio" hidden>
+  <table class="list"><tbody>
+    {% for key, present in [("vocals", result.voice_present), ("music", result.music_present), ("effects", none)] %}
+    <tr>
+      <td>{{ t["audio_" ~ key] }}{% if present is not none %} <span class="muted small">· {{ t.audio_present if present else t.audio_absent }}</span>{% endif %}</td>
+      {% if result.audio_files.get(key) %}
+      {% set rel = result.audio_files[key] %}
+      <td><audio controls preload="none" src="/jobs/{{ job.id }}/files/{{ rel }}"></audio></td>
+      <td class="right">{% include "partials/save_button.html" %}</td>
+      {% else %}<td class="muted" colspan="2">—</td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody></table>
+  {% if result.bpm %}<p class="muted small">{{ t.bpm.format(bpm=result.bpm | round | int) }}</p>{% endif %}
+
+  <h2>{{ t.subtitles }}</h2>
+  {% if result.subtitles_file %}{% set rel = result.subtitles_file %}{% set label = t.save_srt %}{% include "partials/save_button.html" %}
+  {% else %}<p class="muted">{{ t.no_subtitles }}</p>{% endif %}
+
+  <h2>{{ t.speech }}</h2>
+  {% if result.speech %}
+  <table class="list"><tbody>
+    {% for line in result.speech %}<tr><td class="muted nowrap small">{{ line.start_s | duration }} → {{ line.end_s | duration }}</td><td>{{ line.text }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">{{ t.no_speech }}</p>{% endif %}
+</section>
+
+{# ---- remake plan ---- #}
+<section class="tabp" id="t-remake" hidden>
+  <h2 class="first">{{ t.remake_by_made }}</h2>
+  <table class="list">
+    <thead><tr><th>{{ t.remake_col_made }}</th><th>{{ t.remake_col_shots }}</th><th>{{ t.remake_col_time }}</th></tr></thead>
+    <tbody>
+    {% for key, c in made_counts %}
+      <tr><td><i class="sw m-{{ key }}"></i>{{ made_label(key) if key != "unknown" else t.unknown_made }}</td><td>{{ c[0] }}</td><td>{{ c[1] | duration }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h2>{{ t.remake_core_steps }}</h2>
+  {% if remake_html %}<div class="md">{{ remake_html | safe }}</div>{# rendered with raw HTML disabled #}
+  {% else %}<p class="muted">{{ t.no_remake }}</p>{% endif %}
+</section>
+
+{# ---- full report: scripts never run (sandbox without allow-scripts) ---- #}
+<section class="tabp" id="t-report" hidden>
+  {% if result.has_report %}
+  <iframe class="report" sandbox="allow-same-origin" data-src="/jobs/{{ job.id }}/files/report.html" title="{{ t.tab_report }}"></iframe>
+  {% else %}<p class="muted">{{ t.no_report }}</p>{% endif %}
+</section>
+{% endblock %}

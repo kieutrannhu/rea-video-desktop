@@ -26,6 +26,8 @@ class WebContext:
     paths: AppPaths
     open_folder: Callable[[Path], None] = open_in_file_manager
     vlm_configured: Callable[[], bool] = vlm_configured_from_env
+    # Native "Save as" for job files; None in a plain browser, where the page offers a download link instead.
+    save_file: Callable[[Path], bool] | None = None
     extra: dict[str, object] = field(default_factory=dict)
 
     @contextmanager

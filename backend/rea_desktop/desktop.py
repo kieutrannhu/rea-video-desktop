@@ -6,9 +6,11 @@ from __future__ import annotations
 import json
 import logging
 import secrets
+import shutil
 import socket
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 import uvicorn
@@ -60,6 +62,20 @@ class JsApi:
         got = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=VIDEO_TYPES)
         return str(got[0]) if got else None
 
+    def _save_file(self, src: Path) -> bool:
+        """Native "Save as" for a job file (audio stems, SRT). Called from the web layer only: the leading
+        underscore keeps it out of the JavaScript bridge, so a page can never ask to copy an arbitrary path."""
+        import webview
+
+        if self._window is None:
+            return False
+        got = self._window.create_file_dialog(webview.FileDialog.SAVE, save_filename=src.name)
+        if not got:
+            return False
+        dest = Path(got if isinstance(got, str) else got[0])
+        shutil.copy2(src, dest)
+        return True
+
 
 def _on_drop(window: Any, event: dict[str, Any]) -> None:
     files = (event.get("dataTransfer") or {}).get("files") or []
@@ -103,9 +119,9 @@ def run_desktop() -> int:
 
     paths = app_paths()
     token = secrets.token_urlsafe(32)
-    server, port = start_server(token, WebContext(paths=paths))
-    worker, stop, thread = _start_worker(paths)
     api = JsApi()
+    server, port = start_server(token, WebContext(paths=paths, save_file=api._save_file))
+    worker, stop, thread = _start_worker(paths)
     window = webview.create_window(
         "rea-desktop",
         f"http://127.0.0.1:{port}/?token={token}",

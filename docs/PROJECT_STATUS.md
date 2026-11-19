@@ -2,11 +2,11 @@
 
 Cập nhật lần cuối: 20/11/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (ĐANG THỰC HIỆN: chức năng 1, 2, 4a đã nghiệm thu; tiếp theo 4b)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (ĐANG THỰC HIỆN: chức năng 1, 2, 4 đã nghiệm thu; tiếp theo chức năng 3 MCP)**
 
 ### Tiếp tục từ đây
 
-1. Làm phần 4b (màn hình Kết quả đầy đủ) theo kế hoạch đã duyệt, rồi chức năng 3 (MCP).
+1. Trình kế hoạch chức năng 3 (cổng MCP + màn hình Kết nối AI), chờ duyệt rồi mới code.
 
 ## Tổng quan 10 giai đoạn
 
@@ -17,7 +17,7 @@ Cập nhật lần cuối: 20/11/2026
 | 3 | Thiết kế dữ liệu | ĐÃ HOÀN THÀNH | `docs/03-data.md` (bản 1.0) | Duyệt 19/11/2026: xoá job vào Thùng rác (`send2trash`), video trùng thì hỏi người dùng |
 | 4 | Giao diện và trải nghiệm | ĐÃ HOÀN THÀNH | `docs/04-ux.md` (bản 1.0), `docs/mockup/index.html` | Duyệt 19/11/2026: thanh bên thu nhỏ được, tab mặc định Các cảnh |
 | 5 | Thiết lập dự án | ĐÃ HOÀN THÀNH | Khung dự án, README, `.env.example`, CI | Duyệt 19/11/2026, đã gộp vào `main`. ruff / pyright / 10 test đạt; MCP qua stdio và cửa sổ app chạy thử được trên Mac. Chưa thử Windows. Chỉ để trên máy |
-| 6 | Lập trình từng chức năng | ĐANG THỰC HIỆN | Code + test + báo cáo từng chức năng | Chức năng 1, 2 đã nghiệm thu (nhánh `feat/job-engine`). Phần 4a (Phân tích / Tiến độ / Lịch sử) đã nghiệm thu 20/11/2026 sau khi chủ dự án thử Chọn file, kéo-thả, đóng cửa sổ khi đang chạy; nhánh `feat/ui-analyze-history`, 67 test nhanh |
+| 6 | Lập trình từng chức năng | ĐANG THỰC HIỆN | Code + test + báo cáo từng chức năng | Chức năng 1, 2 đã nghiệm thu (nhánh `feat/job-engine`). Phần 4a (Phân tích / Tiến độ / Lịch sử) đã nghiệm thu 20/11/2026. Phần 4b (màn hình Kết quả 4 tab) đã nghiệm thu 20/11/2026; nhánh `feat/ui-analyze-history`, 78 test nhanh |
 | 7 | Bảo mật | CHƯA BẮT ĐẦU (có quy tắc) | `docs/07-security.md` | Nguyên tắc đã ghi trong `.claude/rules/security-privacy.md` |
 | 8 | Kiểm thử toàn hệ thống | CHƯA BẮT ĐẦU | `docs/08-test-report.md` | |
 | 9 | Phát hành | CHƯA BẮT ĐẦU | `docs/09-release.md` | |
@@ -41,6 +41,9 @@ Cập nhật lần cuối: 20/11/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 20/11/2026: Phần 4b được nghiệm thu (chủ dự án thử Sao chép câu lệnh, Lưu file) và commit, cùng bản sửa lỗi treo.
+- 20/11/2026: Sửa lỗi job treo ở 2% khi chạy app hoặc `analyze` từ Terminal thật (ffmpeg đọc Terminal từ nhóm tiến trình nền, bị hệ điều hành dừng). Lỗi có từ chức năng 2; thêm test tái hiện. Sửa luôn việc tiến độ bỏ sót bước khi nhiều bước bắt đầu trong cùng một giây.
+- 20/11/2026: Phần 4b (màn hình Kết quả) xong, chờ nghiệm thu. Thêm thư viện markdown-it-py.
 - 20/11/2026: Phần 4a được nghiệm thu và commit.
 - 20/11/2026: Phần 4a giao diện xong, chờ nghiệm thu. Thêm thư viện htmx 2.0.4 (đóng kèm). Sửa `__main__.py` thiếu kiểm tra `__name__`.
 - 20/11/2026: Chức năng 2 được nghiệm thu và commit.

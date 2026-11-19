@@ -12,19 +12,36 @@ from typing import Any
 from urllib.parse import parse_qs
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from markdown_it import MarkdownIt
 
 from rea_desktop.core.errors import InvalidJobStateError, JobNotFoundError, ReaDesktopError
 from rea_desktop.core.i18n import local_time, made_label, stage_label, strings
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import Job, JobOptions, JobStatus
+from rea_desktop.core.results import load_result
 from rea_desktop.web.context import WebContext
 
 HERE = Path(__file__).parent
 STAGES = ["shots", "stems", "text", "classify", "speech", "report"]
 RECENT_ON_HOME = 3
 HISTORY_LIMIT = 200
+# Markdown from the core (remake plan) may quote text read from the video: raw HTML stays disabled.
+MD = MarkdownIt("commonmark", {"html": False, "linkify": False}).enable("table")
+
+
+def safe_job_file(job_dir: Path, rel: str) -> Path:
+    """A file inside the job folder, or 404. Blocks ../, absolute paths and symlinks pointing outside."""
+    root = job_dir.resolve()
+    target = (root / rel).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        raise HTTPException(404)
+    return target
+
+
+def claude_command(job: Job) -> str:
+    return f'Viết prompt cho từng cảnh của video "{job.video_name}" trong rea-desktop (job {job.id})'
 
 
 def fmt_duration(seconds: float | None) -> str:
@@ -69,7 +86,7 @@ def build_router(ctx: WebContext) -> APIRouter:
         stage=stage_label,
         pct=lambda v: f"{(v or 0):.0%}",
     )
-    env.globals.update(made_mix=made_mix, STAGES=STAGES)
+    env.globals.update(made_mix=made_mix, made_label=made_label, STAGES=STAGES)
 
     def page(request: Request, name: str, active: str, status_code: int = 200, **data: Any) -> HTMLResponse:
         settings = ctx.settings()
@@ -120,9 +137,23 @@ def build_router(ctx: WebContext) -> APIRouter:
             job = get_job(store, job_id)
             out_dir = store.job_dir(job_id)
         if job.status is JobStatus.DONE:
-            video_missing = not Path(job.video_path).is_file()
+            result = load_result(out_dir)
+            made_counts: dict[str, list[float]] = {}
+            for shot in result.shots:
+                count = made_counts.setdefault(shot.made or "unknown", [0, 0.0])
+                count[0] += 1
+                count[1] += shot.end_s - shot.start_s
             return page(
-                request, "result_basic.html", "history", job=job, out_dir=out_dir, video_missing=video_missing
+                request,
+                "result.html",
+                "history",
+                job=job,
+                result=result,
+                made_counts=sorted(made_counts.items(), key=lambda kv: -kv[1][1]),
+                remake_html=MD.render(result.remake_md) if result.remake_md else None,
+                video_missing=not Path(job.video_path).is_file(),
+                can_save=ctx.save_file is not None,
+                claude_cmd=claude_command(job),
             )
         return page(request, "progress.html", "analyze", job=job)
 
@@ -159,6 +190,36 @@ def build_router(ctx: WebContext) -> APIRouter:
             get_job(store, job_id)
             folder = store.job_dir(job_id)
         ctx.open_folder(folder)
+        return Response(status_code=204)
+
+    @router.get("/jobs/{job_id}/files/{rel:path}")
+    async def job_file(request: Request, job_id: str, rel: str) -> FileResponse:
+        with ctx.store() as store:
+            get_job(store, job_id)
+            target = safe_job_file(store.job_dir(job_id), rel)
+        return FileResponse(target)
+
+    @router.post("/jobs/{job_id}/save")
+    async def save_job_file(request: Request, job_id: str) -> Response:
+        f = await form(request)
+        with ctx.store() as store:
+            get_job(store, job_id)
+            target = safe_job_file(store.job_dir(job_id), f.get("rel", ""))
+        if ctx.save_file is None:
+            raise HTTPException(409, "no native save dialog")
+        saved = ctx.save_file(target)
+        return (
+            partial(request, "partials/flash.html", kind="ok", text=strings()["saved"])
+            if saved
+            else Response(status_code=204)
+        )
+
+    @router.post("/jobs/{job_id}/open-report")
+    async def open_report(request: Request, job_id: str) -> Response:
+        with ctx.store() as store:
+            get_job(store, job_id)
+            report = safe_job_file(store.job_dir(job_id), "report.html")
+        ctx.open_folder(report)  # the OS opens an .html file in the default browser
         return Response(status_code=204)
 
     @router.post("/jobs/{job_id}/delete")

@@ -76,3 +76,36 @@ class AnalysisSummary(BaseModel):
     duration_s: float | None = None
     made_summary: dict[str, float]
     vlm_used: bool
+
+
+class ShotView(BaseModel):
+    """One shot as the Result screen shows it. File paths are relative to the job folder."""
+
+    index: int
+    start_s: float
+    end_s: float
+    made: str | None = None
+    p: float | None = None
+    low_confidence: bool = False
+    thumb: str | None = None
+    sheet: str | None = None
+    verdict: str | None = None
+    prompt: str | None = None
+
+
+class SpeechLine(BaseModel):
+    start_s: float
+    end_s: float
+    text: str
+
+
+class ResultView(BaseModel):
+    shots: list[ShotView]
+    audio_files: dict[str, str] = Field(default_factory=dict)  # "vocals" / "music" / "effects" -> path
+    bpm: float | None = None
+    voice_present: bool | None = None
+    music_present: bool | None = None
+    subtitles_file: str | None = None
+    speech: list[SpeechLine] = Field(default_factory=list)
+    remake_md: str | None = None
+    has_report: bool = False
