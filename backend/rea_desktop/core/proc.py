@@ -50,3 +50,11 @@ def put_ffmpeg_first_on_path(env: dict[str, str] | None = None) -> dict[str, str
 
 def no_window_flags() -> int:
     return getattr(subprocess, "CREATE_NO_WINDOW", 0) if IS_WINDOWS else 0
+
+
+def open_in_file_manager(path: Path) -> None:
+    """Show a folder in Finder / Explorer."""
+    if IS_WINDOWS:
+        os.startfile(path)  # type: ignore[attr-defined]  # noqa: S606 - Windows only
+    else:
+        subprocess.run(["open", str(path)], check=False, timeout=10)

@@ -1,0 +1,17 @@
+{% if job.status.value == "queued" %}
+<p class="muted">{{ t.progress_waiting }}</p>
+{% endif %}
+<div class="bar big"><i style="width: {{ (job.progress * 100) | round(1) }}%"></i></div>
+<p class="muted small">{{ job.progress | pct }} · {{ job.stage | stage }}</p>
+{% set current = STAGES.index(job.stage) if job.stage in STAGES else -1 %}
+<ul class="steps">
+  {% for s in STAGES %}
+  <li>
+    {% if job.status.value == "running" and loop.index0 < current %}<span class="dot done">✓</span>{{ s | stage }}
+    {% elif job.status.value == "running" and loop.index0 == current %}<span class="dot now">{{ loop.index }}</span><b>{{ s | stage }}</b>
+    {% else %}<span class="dot">{{ loop.index }}</span><span class="muted">{{ s | stage }}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<p class="muted small">{{ t.progress_can_close }}</p>
+{% if job.cancel_requested %}<p class="muted">{{ t.cancel_requested }}</p>{% endif %}

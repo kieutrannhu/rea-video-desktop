@@ -5,21 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ t.app_name }}</title>
 <link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js"></script>
 </head>
 <body>
 <div class="app">
-  <nav class="side" id="side">
+  <nav class="side{% if sidebar_collapsed %} collapsed{% endif %}" id="side">
     <div class="brandrow">
       <div class="brand">{{ t.app_name }}</div>
-      <button class="collapse" id="collapse" title="{{ t.collapse }}" aria-label="{{ t.collapse }}"
+      <button class="collapse" id="collapse" type="button"
+              title="{{ t.expand if sidebar_collapsed else t.collapse }}" aria-label="{{ t.expand if sidebar_collapsed else t.collapse }}"
               data-collapse="{{ t.collapse }}" data-expand="{{ t.expand }}">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
     </div>
     {% include "partials/nav.html" %}
+    <div class="running-slot" hx-get="/sidebar/running" hx-trigger="load, every 2s" hx-swap="innerHTML"></div>
   </nav>
-  <main>{% block main %}{% endblock %}</main>
+  <main>
+    {% block main %}{% endblock %}
+  </main>
 </div>
+<div id="dialog"></div>
+<div class="toast" id="toast" role="status" data-copied="{{ t.copied }}"></div>
 <script src="/static/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,35 @@
+{% if jobs %}
+<table class="list">
+  <thead><tr>
+    <th>{{ t.history_col_video }}</th><th>{{ t.history_col_date }}</th><th>{{ t.history_col_length }}</th>
+    <th>{{ t.history_col_shots }}</th><th>{{ t.history_col_status }}</th><th>{{ t.history_col_size }}</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for job in jobs %}
+  <tr>
+    <td class="ellipsis" title="{{ job.video_path }}">{{ job.video_name }}</td>
+    <td class="muted">{{ job.created_at | local_time }}</td>
+    <td>{{ job.duration_s | duration }}</td>
+    <td>{{ job.shot_count if job.shot_count is not none else "—" }}</td>
+    <td>{% include "partials/status.html" %}</td>
+    <td class="muted">{{ job.result_bytes | size }}</td>
+    <td class="right nowrap">
+      <a class="btn sm" href="/jobs/{{ job.id }}">{{ t.open }}</a>
+      <button class="btn sm" hx-post="/jobs/{{ job.id }}/open-folder" hx-swap="none">{{ t.open_folder }}</button>
+      {% if job.status.value != "running" %}
+      <button class="btn sm" hx-post="/jobs/{{ job.id }}/delete" hx-target="#dialog"
+              hx-confirm="{{ t.delete_confirm.format(name=job.video_name, size=job.result_bytes | size) }}">{{ t.delete }}</button>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% elif q %}
+<p class="muted">{{ t.history_no_match }}</p>
+{% else %}
+<div class="card empty">
+  <p>{{ t.history_empty }}</p>
+  <a class="btn primary" href="/">{{ t.history_empty_cta }}</a>
+</div>
+{% endif %}

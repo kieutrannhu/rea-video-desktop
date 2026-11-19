@@ -1,0 +1,6 @@
+<tr>
+  <td class="ellipsis">{{ job.video_name }}</td>
+  <td class="muted">{{ job.created_at | local_time }}</td>
+  <td>{% include "partials/status.html" %}</td>
+  <td class="right"><a class="btn sm" href="/jobs/{{ job.id }}">{{ t.open }}</a></td>
+</tr>

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block main %}
+<h1 class="ellipsis">{{ job.video_name }}</h1>
+<p class="sub">{{ job.duration_s | duration }} · {{ t.progress_started.format(when=job.created_at | local_time) }}</p>
+
+{% if job.status.value in ("queued", "running") %}
+<div hx-get="/jobs/{{ job.id }}/progress" hx-trigger="every 1500ms" hx-swap="innerHTML">
+  {% include "partials/progress.html" %}
+</div>
+{# Outside the polled block on purpose: a refresh must never replace the button while its confirm is open. #}
+{% if not job.cancel_requested %}
+<button class="btn" hx-post="/jobs/{{ job.id }}/cancel" hx-confirm="{{ t.cancel_confirm }}" hx-disabled-elt="this">{{ t.cancel }}</button>
+{% endif %}
+{% elif job.status.value == "failed" %}
+<div class="note err" role="alert">
+  <b>{{ t.failed_title }}</b><br>{{ job.error_message or job.error_code }}
+  <details><summary class="small">{{ t.tech_details }}</summary>
+    <pre>error_code: {{ job.error_code }}
+{{ t.cli_log }}: analysis.log</pre>
+    <button class="btn sm" hx-post="/jobs/{{ job.id }}/open-folder" hx-swap="none">{{ t.open_folder }}</button>
+  </details>
+</div>
+<div class="row">
+  <button class="btn primary" hx-post="/jobs/{{ job.id }}/retry" hx-target="#dialog">{{ t.retry }}</button>
+  <a class="btn" href="/">{{ t.choose_other }}</a>
+</div>
+{% else %}
+<div class="note warn">{{ t.cancelled_title }}</div>
+<div class="row">
+  <button class="btn primary" hx-post="/jobs/{{ job.id }}/retry" hx-target="#dialog">{{ t.retry }}</button>
+  <a class="btn" href="/">{{ t.choose_other }}</a>
+</div>
+{% endif %}
+{% endblock %}

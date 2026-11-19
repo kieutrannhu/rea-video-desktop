@@ -1,0 +1,2 @@
+{% set cls = {"done": "ok", "failed": "err", "cancelled": "mutedst", "running": "run", "queued": "run"}[job.status.value] %}
+<span class="st {{ cls }}">{{ t["status_" ~ job.status.value] }}</span>

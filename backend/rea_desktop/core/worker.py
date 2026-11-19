@@ -149,6 +149,7 @@ class Worker:
         self.poll_s = poll_s
         self.child_target = child_target
         self.only_job_id = only_job_id  # the CLI runs its own job only, never someone else's queue
+        self.current_job_id: str | None = None  # job being supervised right now, if any
         self.ctx = multiprocessing.get_context("spawn")
 
     def run_once(self) -> Job | None:
@@ -159,7 +160,11 @@ class Worker:
             job = store.claim_next(os.getpid(), self.max_running(), only_id=self.only_job_id)
             if job is None:
                 return None
-            return self._supervise(store, job)
+            self.current_job_id = job.id
+            try:
+                return self._supervise(store, job)
+            finally:
+                self.current_job_id = None
         finally:
             store.close()
 

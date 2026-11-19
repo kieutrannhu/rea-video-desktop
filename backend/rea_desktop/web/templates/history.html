@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="row between">
+  <h1>{{ t.history_title }}</h1>
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ t.history_search }}" aria-label="{{ t.history_search }}"
+         hx-get="/history" hx-trigger="input changed delay:300ms, search" hx-target="#history-rows" hx-swap="innerHTML">
+</div>
+{% if deleted %}<div class="note ok flash" role="status">{{ t.history_deleted }}</div>{% endif %}
+<div id="history-rows">{% include "partials/history_rows.html" %}</div>
+<p class="muted small">{{ t.history_total.format(size=total | size, path=data_dir) }}</p>
+{% endblock %}

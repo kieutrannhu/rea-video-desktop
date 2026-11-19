@@ -9,11 +9,11 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
-from rea_desktop.core.i18n import strings
-from rea_desktop.core.info import app_info
+from rea_desktop.core.paths import app_paths
+from rea_desktop.web.context import WebContext
+from rea_desktop.web.pages import build_router
 
 HERE = Path(__file__).parent
 TOKEN_COOKIE = "rd_token"
@@ -34,6 +34,9 @@ class TokenMiddleware(BaseHTTPMiddleware):
         host = (request.headers.get("host") or "").rsplit(":", 1)[0]
         if host not in ALLOWED_HOSTS:
             return PlainTextResponse("forbidden host", status_code=403)
+        origin = request.headers.get("origin")
+        if origin and origin.split("://", 1)[-1].rsplit(":", 1)[0] not in ALLOWED_HOSTS:
+            return PlainTextResponse("forbidden origin", status_code=403)
         query_token = request.query_params.get("token")
         if query_token is not None and secrets.compare_digest(query_token, self.token):
             response = RedirectResponse(request.url.path, status_code=303)
@@ -44,16 +47,9 @@ class TokenMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
-def create_app(token: str) -> FastAPI:
+def create_app(token: str, ctx: WebContext | None = None) -> FastAPI:
     app = FastAPI(title="rea-desktop", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TokenMiddleware, token=token)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-    templates = Jinja2Templates(directory=HERE / "templates")
-
-    @app.get("/")
-    async def index(request: Request) -> Response:
-        return templates.TemplateResponse(
-            request, "index.html", {"t": strings(), "info": app_info(), "active": "analyze"}
-        )
-
+    app.include_router(build_router(ctx or WebContext(paths=app_paths())))
     return app

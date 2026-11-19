@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ t.analyze_title }}</h1>
+<p class="sub">{{ t.analyze_sub }}</p>
+
+<form id="analyze-form" hx-post="/jobs" hx-target="#dialog" hx-swap="innerHTML">
+  <div class="drop" id="drop">
+    <strong>{{ t.drop_title }}</strong>
+    {{ t.drop_or }} <button class="btn sm" type="button" id="pick">{{ t.pick_file }}</button>
+    <div class="small">{{ t.drop_formats }}</div>
+    <div class="chosen small" id="chosen" hidden>{{ t.drop_selected }} <b id="chosen-name"></b></div>
+    <div class="small muted" id="drop-browser-only" hidden>{{ t.drop_browser_only }}</div>
+  </div>
+  <label class="f small muted">{{ t.paste_path }}
+    <input type="text" name="path" id="path" autocomplete="off" spellcheck="false">
+  </label>
+
+  <fieldset class="opts">
+    <legend>{{ t.prompt_heading }}</legend>
+    <label class="opt"><input type="radio" name="prompt_mode" value="claude" checked>
+      <span><b>{{ t.prompt_claude }}</b> ({{ t.prompt_claude_tag }})<br><span class="muted small">{{ t.prompt_claude_hint }}</span></span></label>
+    <label class="opt{% if not vlm_ok %} dim{% endif %}"><input type="radio" name="prompt_mode" value="vlm"{% if not vlm_ok %} disabled{% endif %}>
+      <span><b>{{ t.prompt_vlm }}</b><br><span class="muted small">{{ t.prompt_vlm_hint }}{% if not vlm_ok %} {{ t.prompt_vlm_off }} <a href="/settings">{{ t.nav_settings }}</a>{% endif %}</span></span></label>
+    <label class="opt"><input type="radio" name="prompt_mode" value="none">
+      <span><b>{{ t.prompt_none }}</b><br><span class="muted small">{{ t.prompt_none_hint }}</span></span></label>
+    <span class="muted small">{{ t.report_lang_note }}</span>
+  </fieldset>
+  <button class="btn primary" type="submit">{{ t.analyze_button }}</button>
+</form>
+
+<h2>{{ t.recent }}</h2>
+{% if recent %}
+<table class="list"><tbody>
+  {% for job in recent %}{% include "partials/job_row_short.html" %}{% endfor %}
+</tbody></table>
+{% else %}
+<p class="muted">{{ t.recent_empty }}</p>
+{% endif %}
+{% endblock %}
