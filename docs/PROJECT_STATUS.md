@@ -2,12 +2,12 @@
 
 Cập nhật lần cuối: 19/11/2026
 
-**Giai đoạn hiện tại: Bước 5, Thiết lập dự án (CHỜ XÁC NHẬN)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (CHƯA BẮT ĐẦU, chờ duyệt kế hoạch chức năng đầu tiên)**
 
 ### Tiếp tục từ đây
 
-1. Chủ dự án duyệt Bước 5 (khung dự án chạy được trên nhánh `chore/project-setup`) và quyết định gộp nhánh này vào `main`.
-2. Sau khi duyệt: sang Bước 6, lập trình theo thứ tự MVP-A. Đề xuất thứ tự: (1) dữ liệu + job + worker + bản vá lấy khung hình; (2) `analyze` qua CLI; (3) tool MCP; (4) giao diện Phân tích / Tiến độ / Kết quả / Lịch sử.
+1. Trình bày kế hoạch chức năng đầu tiên của MVP-A (dữ liệu + job + worker + bản vá lấy khung hình) theo mẫu "Mỗi chức năng" trong `.claude/rules/workflow.md`, chờ duyệt rồi mới code.
+2. Thứ tự MVP-A dự kiến: (1) dữ liệu + job + worker + bản vá; (2) `analyze` qua CLI; (3) tool MCP; (4) giao diện Phân tích / Tiến độ / Kết quả / Lịch sử.
 
 ## Tổng quan 10 giai đoạn
 
@@ -17,7 +17,7 @@ Cập nhật lần cuối: 19/11/2026
 | 2 | Kiến trúc hệ thống | ĐÃ HOÀN THÀNH | `docs/02-architecture.md` (bản 1.0) | Duyệt 19/11/2026: pywebview + htmx, Python 3.12, lỗi lấy khung hình xử lý bằng bản vá lúc chạy (phương án A). Quy tắc AI đã cập nhật theo |
 | 3 | Thiết kế dữ liệu | ĐÃ HOÀN THÀNH | `docs/03-data.md` (bản 1.0) | Duyệt 19/11/2026: xoá job vào Thùng rác (`send2trash`), video trùng thì hỏi người dùng |
 | 4 | Giao diện và trải nghiệm | ĐÃ HOÀN THÀNH | `docs/04-ux.md` (bản 1.0), `docs/mockup/index.html` | Duyệt 19/11/2026: thanh bên thu nhỏ được, tab mặc định Các cảnh |
-| 5 | Thiết lập dự án | CHỜ XÁC NHẬN | Khung dự án, README, `.env.example`, CI | Nhánh `chore/project-setup`. ruff / pyright / 10 test đạt; MCP qua stdio và cửa sổ app chạy thử được trên Mac. Chưa thử Windows. Chỉ để trên máy |
+| 5 | Thiết lập dự án | ĐÃ HOÀN THÀNH | Khung dự án, README, `.env.example`, CI | Duyệt 19/11/2026, đã gộp vào `main`. ruff / pyright / 10 test đạt; MCP qua stdio và cửa sổ app chạy thử được trên Mac. Chưa thử Windows. Chỉ để trên máy |
 | 6 | Lập trình từng chức năng | CHƯA BẮT ĐẦU | | |
 | 7 | Bảo mật | CHƯA BẮT ĐẦU (có quy tắc) | `docs/07-security.md` | Nguyên tắc đã ghi trong `.claude/rules/security-privacy.md` |
 | 8 | Kiểm thử toàn hệ thống | CHƯA BẮT ĐẦU | `docs/08-test-report.md` | |
@@ -42,6 +42,7 @@ Cập nhật lần cuối: 19/11/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 19/11/2026: Bước 5 được duyệt, gộp `chore/project-setup` vào `main`.
 - 19/11/2026: Hoàn tất khung dự án Bước 5 (git, vendor rea-video, uv, lint, khung app + MCP, README, CI), chờ duyệt. Đổi tên thư viện MCP: 2.x gọi là `MCPServer` (trước đây FastMCP), cùng thư viện, không đổi quyết định kiến trúc.
 - 19/11/2026: Giao diện 1.0 được duyệt. Bắt đầu Bước 5. Chủ dự án cho phép commit các mốc Bước 5, chưa đưa lên GitHub.
 - 19/11/2026: Sửa giao diện theo góp ý (thanh bên thu nhỏ, tab mặc định Các cảnh), bản 0.2 chờ duyệt.
