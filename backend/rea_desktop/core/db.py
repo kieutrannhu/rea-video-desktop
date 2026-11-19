@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import shutil
 import sqlite3
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -66,16 +67,35 @@ def _create_v1(conn: sqlite3.Connection) -> None:
 MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {0: _create_v1}
 
 
+SETUP_RETRY_S = 10.0
+
+
 def connect(path: Path) -> sqlite3.Connection:
-    """Open the jobs database, upgrading it if needed. Safe to share between processes (WAL)."""
+    """Open the jobs database, upgrading it if needed. Safe to share between processes (WAL).
+
+    On the very first launch several openers (window, worker, MCP server) can meet a brand-new file.
+    Switching it to WAL and creating the schema can then report "database is locked" without waiting
+    for the busy timeout, so the setup is retried for a few seconds before giving up.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, timeout=5.0, isolation_level=None)  # autocommit; explicit BEGIN where needed
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA busy_timeout=5000")
-    conn.execute("PRAGMA foreign_keys=ON")
-    migrate(conn, path)
-    return conn
+    deadline = time.monotonic() + SETUP_RETRY_S
+    delay = 0.02
+    while True:
+        try:
+            conn.execute("PRAGMA busy_timeout=5000")
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA foreign_keys=ON")
+            migrate(conn, path)
+            return conn
+        except sqlite3.OperationalError as exc:
+            retryable = "locked" in str(exc) or "busy" in str(exc)
+            if not retryable or time.monotonic() > deadline:
+                conn.close()
+                raise
+            time.sleep(delay)
+            delay = min(delay * 2, 0.5)
 
 
 def schema_version(conn: sqlite3.Connection) -> int:

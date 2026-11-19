@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from rea_desktop.core.fileio import write_text_atomic
+
 log = logging.getLogger(__name__)
 
 SETTINGS_SCHEMA_VERSION = 1
@@ -62,7 +64,4 @@ def load_settings(path: Path) -> SettingsLoad:
 
 
 def save_settings(path: Path, settings: Settings) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(settings.model_dump_json(indent=2), encoding="utf-8")
-    tmp.replace(path)
+    write_text_atomic(path, settings.model_dump_json(indent=2))

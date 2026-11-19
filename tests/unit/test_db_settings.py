@@ -70,3 +70,32 @@ def test_settings_roundtrip(tmp_path: Path) -> None:
     s.ui.sidebar_collapsed = True
     save_settings(f, s)
     assert load_settings(f).settings.ui.sidebar_collapsed is True
+
+
+def test_many_first_openers_at_once(tmp_path: Path) -> None:
+    """Regression: on the very first launch the window, its worker and an MCP server open a brand-new
+    jobs.db at the same moment. Switching to WAL / creating the schema raced into 'database is locked'
+    (seen once in the Playwright run on 20/11/2026)."""
+    import threading
+
+    for round_ in range(15):
+        db = tmp_path / f"r{round_}" / "jobs.db"
+        errors: list[BaseException] = []
+        start = threading.Event()
+
+        def open_db(
+            db: Path = db, start: threading.Event = start, errors: list[BaseException] = errors
+        ) -> None:
+            start.wait()
+            try:
+                connect(db).execute("SELECT COUNT(*) FROM jobs").fetchone()
+            except BaseException as exc:  # collect, assert below
+                errors.append(exc)
+
+        threads = [threading.Thread(target=open_db) for _ in range(12)]
+        for t in threads:
+            t.start()
+        start.set()
+        for t in threads:
+            t.join()
+        assert not errors, errors
