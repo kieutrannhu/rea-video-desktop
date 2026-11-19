@@ -1,0 +1,6 @@
+"""rea-desktop: desktop app and MCP server around the rea-video analysis core."""
+
+from __future__ import annotations
+
+__version__ = "0.1.0"
+APP_NAME = "rea-desktop"

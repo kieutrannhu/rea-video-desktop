@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ t.skeleton_title }}</h1>
+<p class="sub">{{ t.skeleton_body }}</p>
+<table class="kv">
+  <tr><th>{{ t.about_app }}</th><td>{{ info.app_version }}</td></tr>
+  <tr><th>{{ t.about_core }}</th><td>{{ info.core.package_version }} ({{ info.core.commit }})</td></tr>
+  <tr><th>{{ t.about_python }}</th><td>{{ info.python }}</td></tr>
+  <tr><th>{{ t.about_platform }}</th><td>{{ info.platform }}</td></tr>
+  <tr><th>{{ t.about_data }}</th><td><code>{{ info.data_dir }}</code></td></tr>
+</table>
+{% endblock %}

@@ -1,0 +1,16 @@
+{
+  "app_name": "rea-desktop",
+  "nav_analyze": "Phân tích",
+  "nav_history": "Lịch sử",
+  "nav_connect": "Kết nối AI",
+  "nav_settings": "Cài đặt",
+  "collapse": "Thu nhỏ thanh bên",
+  "expand": "Mở rộng thanh bên",
+  "skeleton_title": "Khung dự án đã chạy",
+  "skeleton_body": "Đây là bản khung của Bước 5. Các chức năng phân tích, lịch sử, kết nối AI và cài đặt sẽ được làm ở Bước 6.",
+  "about_app": "Phiên bản app",
+  "about_core": "Lõi rea-video",
+  "about_python": "Python",
+  "about_platform": "Hệ điều hành",
+  "about_data": "Thư mục dữ liệu"
+}

@@ -5,7 +5,7 @@ Bản chính thức: `docs/02-architecture.md` (đã duyệt). File này là tó
 ## Các lớp và chiều phụ thuộc
 
 ```
-desktop.py (pywebview)        mcp/ (FastMCP)        cli.py
+desktop.py (pywebview)        mcp/ (MCPServer)      cli.py
         │ http://127.0.0.1         │                    │
         ▼                          ▼                    ▼
       web/  ───────────────►   core/  ◄─────────────────┘

@@ -43,7 +43,7 @@ Một chương trình Python duy nhất, mở một **cửa sổ desktop** hiể
 | Thành phần (quy trình) | Trong dự án này | Ghi chú |
 |---|---|---|
 | Frontend | Giao diện web đơn giản (HTML do backend tạo + htmx), hiển thị trong cửa sổ **pywebview** | Không cần Node, không bước build |
-| Backend | Python: FastAPI (giao diện) + FastMCP (cổng AI) + worker | Một ngôn ngữ cho cả app |
+| Backend | Python: FastAPI (giao diện) + MCPServer của thư viện `mcp` 2.x (cổng AI) + worker | Một ngôn ngữ cho cả app |
 | Database | **SQLite** trên máy (`jobs.db`) | Không cần máy chủ database. Chi tiết ở Bước 3 |
 | File storage | Thư mục dữ liệu của app trên máy (`<data_dir>/jobs/<job_id>/`) | Video gốc **không** chép vào, chỉ lưu đường dẫn |
 | Authentication | **Không có đăng nhập.** Server nội bộ chỉ nghe 127.0.0.1, có token ngẫu nhiên | Mỗi người cài trên máy mình |
@@ -56,7 +56,7 @@ Một chương trình Python duy nhất, mở một **cửa sổ desktop** hiể
 | Ngôn ngữ | **Python 3.12** | Lõi rea-video là Python. **Đã thử thực tế:** lõi dùng cú pháp chỉ có từ Python 3.12 (dù tài liệu của nó ghi hỗ trợ từ 3.10), chạy bằng 3.11 bị lỗi ở bước tạo báo cáo. Gói OCR của lõi chưa hỗ trợ 3.13 | 3.11 (bản nháp cũ): không chạy được; 3.13: thiếu OCR |
 | Cửa sổ app | **pywebview** | Dùng trình duyệt có sẵn của hệ điều hành (WebKit trên Mac, WebView2 trên Windows), viết hoàn toàn bằng Python, đóng gói được bằng PyInstaller | **Tauri + React** (bản nháp cũ): cần thêm Rust + Node + pnpm, ba ngôn ngữ, phải chạy backend dạng sidecar. Quá nặng cho MVP 1 ngày và khó bảo trì cho người không chuyên. **Electron**: bộ cài lớn, cũng cần Node |
 | Giao diện | **FastAPI + Jinja2 + htmx**, CSS đơn giản | Không cần bước build frontend, sửa giao diện chỉ là sửa file HTML. htmx đủ cho cập nhật tiến độ và danh sách | React: mạnh hơn nhưng thêm Node, build, kiểu dữ liệu. Có thể chuyển sau nếu giao diện phức tạp lên |
-| Cổng AI | **`mcp` (FastMCP)**, chạy qua stdio | Chuẩn chung, Claude Desktop / Code, Codex và ChatGPT desktop đều gọi được | |
+| Cổng AI | **`mcp` 2.x (`MCPServer`, trước đây tên FastMCP)**, chạy qua stdio | Chuẩn chung, Claude Desktop / Code, Codex và ChatGPT desktop đều gọi được | |
 | Lịch sử, job | **SQLite** (thư viện chuẩn `sqlite3`) | Có sẵn trong Python, một file, không cài gì thêm | PostgreSQL / Supabase: cần máy chủ, không hợp app chạy trên máy |
 | Môi trường dev | **uv** | Nhanh, khoá phiên bản thư viện | |
 | Kiểm tra code | ruff, pyright, pytest | | |
@@ -143,7 +143,7 @@ backend/rea_desktop/
   adapters/rea.py        chỗ duy nhất import rea_video
   core/                  job, worker, SQLite, cài đặt, tải model, gọi tiến trình con
   web/                   FastAPI + template HTML (Jinja2) + htmx + CSS
-  mcp/                   FastMCP: khai báo tool
+  mcp/                   MCPServer: khai báo tool
   desktop.py             mở cửa sổ pywebview, chạy web server nội bộ
   cli.py                 điểm vào: `app` (mặc định), `mcp`, `analyze`
 packaging/               PyInstaller spec, script lấy ffmpeg

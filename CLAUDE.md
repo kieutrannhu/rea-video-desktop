@@ -23,7 +23,7 @@ backend/rea_desktop/     gói Python của app
   adapters/              chỗ DUY NHẤT được import rea_video (rea.py, patches.py)
   core/                  job, worker, SQLite, cài đặt, tải model, gọi tiến trình con
   web/                   FastAPI + template HTML (Jinja2) + htmx + CSS
-  mcp/                   MCP server (FastMCP): khai báo tool cho AI
+  mcp/                   MCP server (MCPServer): khai báo tool cho AI
   desktop.py             mở cửa sổ pywebview, chạy web server nội bộ
   cli.py                 điểm vào: `app` (mặc định), `mcp`, `analyze`
 packaging/               PyInstaller spec, script lấy ffmpeg
@@ -45,7 +45,7 @@ Thư mục nào chưa có thì tạo đúng theo cấu trúc trên. Muốn đổ
 | Test | `pytest` | |
 | Cửa sổ desktop | `pywebview` | WebKit trên Mac, WebView2 trên Windows |
 | Giao diện | FastAPI + Jinja2 + htmx + CSS thuần | Không Node, không bước build |
-| MCP | thư viện `mcp` chính thức (FastMCP) | stdio |
+| MCP | thư viện `mcp` 2.x chính thức (`MCPServer`, trước đây tên FastMCP) | stdio |
 | Lịch sử, job | SQLite (`sqlite3` có sẵn) | chế độ WAL |
 | Đóng gói | PyInstaller (onedir) + ffmpeg static | build riêng trên từng hệ điều hành |
 

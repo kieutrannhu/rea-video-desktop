@@ -1,0 +1,68 @@
+[project]
+name = "rea-desktop"
+version = "0.1.0"
+description = "Desktop app and MCP server for reverse-engineering how a video was made, built on rea-video."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Proprietary" }
+dependencies = [
+  "rea-video[ocr,asr]",          # analysis core, vendored at vendor/rea-video (Apache-2.0)
+  "fastapi>=0.115",              # local web UI + API (docs/02-architecture.md)
+  "uvicorn>=0.30",
+  "jinja2>=3.1",                 # server-rendered templates
+  "pywebview>=5.0",              # native window (WebKit on macOS, WebView2 on Windows)
+  "mcp>=2.3,<3",                 # official MCP SDK (MCPServer, formerly FastMCP)
+  "pydantic>=2.7",
+  "platformdirs>=4.2",           # per-OS data / cache / config / log dirs
+  "keyring>=25",                 # VLM API key in Keychain / Credential Manager
+  "send2trash>=1.8",             # delete job = move to Trash (docs/03-data.md)
+  "psutil>=5.9",                 # cancel jobs incl. child ffmpeg processes on Windows
+]
+
+[project.scripts]
+rea-desktop = "rea_desktop.cli:main"
+
+[dependency-groups]
+dev = [
+  "ruff>=0.6",
+  "pyright>=1.1.380",
+  "pytest>=8",
+  "httpx>=0.27",                 # FastAPI TestClient
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/rea_desktop"]
+
+[tool.uv.sources]
+rea-video = { path = "vendor/rea-video" }
+
+[tool.uv]
+# rapidocr-onnxruntime (OCR extra of the core) pulls the GUI build of OpenCV, which clashes with
+# opencv-python-headless over the same cv2 module. Exclude it; the headless build provides cv2.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["vendor", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "PTH"]
+
+[tool.pyright]
+include = ["backend", "tests"]
+exclude = ["vendor", "**/__pycache__", ".venv"]
+typeCheckingMode = "standard"
+pythonVersion = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs ffmpeg or models; skipped by default (run with -m slow)"]
+addopts = "-m 'not slow'"
+
+[tool.ruff.lint.isort]
+known-first-party = ["rea_desktop"]
