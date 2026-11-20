@@ -25,7 +25,8 @@ pytestmark = pytest.mark.slow
 
 
 def _exe() -> str:
-    script = Path(sys.executable).with_name("rea-desktop")
+    """The dev install by default; REA_DESKTOP_TEST_EXE points it at a packaged app (…/MacOS/rea-desktop)."""
+    script = Path(os.environ.get("REA_DESKTOP_TEST_EXE") or Path(sys.executable).with_name("rea-desktop"))
     assert script.is_file(), script
     return str(script)
 

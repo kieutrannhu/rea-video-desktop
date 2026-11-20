@@ -46,6 +46,14 @@ uv run pytest -m slow -q    # chạy lõi thật trên video mẫu, gồm cả l
 uv run pytest -m e2e -q -p no:playwright   # Playwright điều khiển Chrome qua mọi màn hình, sáng + tối (~30 giây)
 ```
 
+## Đóng gói bản Mac (chip Apple)
+
+```bash
+bash scripts/build_mac.sh   # lần đầu tự build ffmpeg (~10 phút), sau đó ~1 phút
+```
+
+Ra `packaging/dist/rea-desktop.app` và `packaging/dist/rea-desktop-<phiên bản>-mac-arm64.dmg`. ffmpeg được build từ mã nguồn chính thức (bản GPL có libx264), chi tiết ở `packaging/FFMPEG.md`. Bản cài **chưa ký Developer ID**: cách mở lần đầu ở `packaging/MO_LAN_DAU.txt` (cũng có trong file .dmg).
+
 ## Cấu trúc
 
 ```

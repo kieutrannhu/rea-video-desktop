@@ -1,0 +1,20 @@
+rea-desktop: CÀI ĐẶT VÀ MỞ LẦN ĐẦU (Mac chip Apple)
+
+1. Kéo biểu tượng rea-desktop vào thư mục Applications (cửa sổ này có sẵn lối tắt).
+2. Mở Applications, bấm đúp rea-desktop.
+
+Bản này chưa được ký bằng chứng chỉ Apple Developer, nên lần đầu macOS sẽ chặn
+("không thể mở vì không xác minh được nhà phát triển" hoặc "Apple không thể kiểm tra..."). Cách mở:
+
+   a. Bấm "Xong" / "Huỷ" trên thông báo đó.
+   b. Mở Cài đặt hệ thống (System Settings) → Quyền riêng tư & Bảo mật (Privacy & Security).
+   c. Kéo xuống phần Bảo mật, thấy dòng nhắc tới "rea-desktop" → bấm "Vẫn mở" (Open Anyway).
+   d. Xác nhận bằng mật khẩu máy / Touch ID, rồi bấm "Mở".
+
+Chỉ cần làm một lần. Những lần sau bấm đúp là mở.
+
+3. Lần đầu, app tải khoảng 450 MB dữ liệu phân tích (cần mạng, vài phút). Sau đó chạy không cần mạng.
+4. Kết nối Claude / Codex: trong app vào mục "Kết nối AI".
+
+Dữ liệu của app nằm ở ~/Library/Application Support/rea-desktop (kết quả phân tích)
+và ~/Library/Caches/rea-desktop (dữ liệu phân tích tải về). Video gốc không bị sao chép hay thay đổi.

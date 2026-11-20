@@ -2,7 +2,7 @@
 
 Cập nhật lần cuối: 20/11/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-B: B1, B2 đã nghiệm thu; tiếp theo B3 bộ cài Mac)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-B: B1–B3 đã nghiệm thu; tiếp theo B4 bộ cài Windows)**
 
 ### Tiếp tục từ đây
 
@@ -57,6 +57,8 @@ Cập nhật lần cuối: 20/11/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 20/11/2026: B3 được nghiệm thu (chủ dự án cài từ .dmg) và commit.
+- 20/11/2026: B3 bộ cài Mac xong trên nhánh `feat/mvp-b-packaging-mac`, chờ nghiệm thu: ffmpeg 8.1.1 + x264 tự build (chỉ liên kết thư viện macOS), .app 362 MB, .dmg 162 MB. Thử như máy mới (HOME trống, PATH không Homebrew): analyze tự tải model và xong trong 94 s; MCP qua stdio của bản cài đạt; cửa sổ mở, server chỉ nghe 127.0.0.1, màn Khởi tạo tải trong app.
 - 20/11/2026: Bản vá: lõi không còn tải lại model người nói (~28 MB) ở mỗi lần phân tích sau khi đã biết file sai checksum. Chạy thật 2 lần: lần 2 không tải, nhanh hơn ~10 s.
 - 20/11/2026: B2 được nghiệm thu và commit.
 - 20/11/2026: B2 (màn Khởi tạo lần đầu) xong trên nhánh `feat/mvp-b-settings`, chờ nghiệm thu. Tải thật 6 model vào thư mục trống: 457 MB trong 36 giây, model người nói báo cảnh báo như dự kiến. 138 test nhanh, 22 Playwright, 4 lõi thật.
