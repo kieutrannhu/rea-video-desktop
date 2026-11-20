@@ -2,13 +2,26 @@
 
 Cập nhật lần cuối: 20/11/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (ĐANG THỰC HIỆN: chức năng 3 xong, chờ chủ dự án nghiệm thu; MVP-A đủ chức năng)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-A đã nghiệm thu trên Mac; chờ quyết định gộp nhánh và kế hoạch MVP-B)**
 
 ### Tiếp tục từ đây
 
-1. Chủ dự án đọc báo cáo chức năng 3 (làm tự động qua đêm 20/11/2026), nghiệm thu thật: kết nối Claude Desktop hoặc Claude Code ở mục Kết nối AI, nhờ Claude phân tích một video và viết prompt.
-2. Quyết định gộp các nhánh `feat/job-engine` → `feat/ui-analyze-history` → `feat/mcp` (nối tiếp nhau) vào `main`.
-3. Sau MVP-A: MVP-B (Cài đặt + API key VLM, Khởi tạo lần đầu, đóng gói Mac + Windows). Trình kế hoạch trước khi code.
+1. Chủ dự án quyết định gộp `feat/mcp` (đã chứa `feat/job-engine` và `feat/ui-analyze-history`, nối tiếp nhau) vào `main`.
+2. Trình kế hoạch MVP-B: Cài đặt + API key VLM (F8), Khởi tạo lần đầu (F9), đóng gói Mac + Windows, kiểm thử trên Windows.
+
+### Đối chiếu tiêu chí nghiệm thu MVP-A (PRD mục 6, trên Mac chip Apple)
+
+| # | Tiêu chí | Kết quả |
+|---|---|---|
+| 1 | Phân tích, tiến độ, huỷ < 10 s | Đạt (chủ dự án thử kéo-thả, huỷ; test tự động: huỷ 0,4–1,1 s) |
+| 2 | Báo cáo trong app, khớp lõi | Đạt (app đọc thẳng đầu ra của lõi) |
+| 3 | Prompt qua Claude + sao chép một cú bấm | Đạt (chủ dự án thử với Claude thật). **Nhánh VLM chưa thử** vì chưa có API key VLM |
+| 4 | 3 file âm thanh + SRT | Đạt phần xuất và lưu file. **Chưa thử mở SRT trong CapCut / Premiere** |
+| 5 | Kế hoạch làm lại | Đạt (tab Kế hoạch làm lại: gom theo cách làm + kế hoạch của lõi có số lượt tạo AI) |
+| 6 | MCP từ Claude chạy trọn luồng | Đạt (chủ dự án thử; test stdio với lõi thật) |
+| 7 | Mở lại app vẫn thấy lịch sử | Đạt |
+| 8 | Không kết nối mạng ngoài tải model khi chưa bật VLM | **Chưa kiểm chứng bằng đo đạc**; theo code: chỉ lõi tải model (URL cố định, có SHA-256) và VLM khi bật |
+| 9 | Tên có dấu tiếng Việt, khoảng trắng | Đạt (test tự động + video "Dự án mới (3).mp4" của chủ dự án) |
 
 ## Tổng quan 10 giai đoạn
 
@@ -19,7 +32,7 @@ Cập nhật lần cuối: 20/11/2026
 | 3 | Thiết kế dữ liệu | ĐÃ HOÀN THÀNH | `docs/03-data.md` (bản 1.0) | Duyệt 19/11/2026: xoá job vào Thùng rác (`send2trash`), video trùng thì hỏi người dùng |
 | 4 | Giao diện và trải nghiệm | ĐÃ HOÀN THÀNH | `docs/04-ux.md` (bản 1.0), `docs/mockup/index.html` | Duyệt 19/11/2026: thanh bên thu nhỏ được, tab mặc định Các cảnh |
 | 5 | Thiết lập dự án | ĐÃ HOÀN THÀNH | Khung dự án, README, `.env.example`, CI | Duyệt 19/11/2026, đã gộp vào `main`. ruff / pyright / 10 test đạt; MCP qua stdio và cửa sổ app chạy thử được trên Mac. Chưa thử Windows. Chỉ để trên máy |
-| 6 | Lập trình từng chức năng | ĐANG THỰC HIỆN | Code + test + báo cáo từng chức năng | Chức năng 1, 2 đã nghiệm thu (nhánh `feat/job-engine`). Phần 4a (Phân tích / Tiến độ / Lịch sử) đã nghiệm thu 20/11/2026. Phần 4b đã nghiệm thu. Chức năng 3 (MCP + Kết nối AI) xong trên nhánh `feat/mcp`, chờ nghiệm thu: 103 test nhanh, 18 test Playwright (sáng + tối), 4 test lõi thật gồm luồng MCP qua stdio |
+| 6 | Lập trình từng chức năng | ĐANG THỰC HIỆN | Code + test + báo cáo từng chức năng | Chức năng 1, 2 đã nghiệm thu (nhánh `feat/job-engine`). Phần 4a (Phân tích / Tiến độ / Lịch sử) đã nghiệm thu 20/11/2026. Phần 4b đã nghiệm thu. Chức năng 3 (MCP + Kết nối AI) đã nghiệm thu 20/11/2026 (chủ dự án thử với Claude thật) trên nhánh `feat/mcp`: 103 test nhanh, 18 test Playwright (sáng + tối), 4 test lõi thật gồm luồng MCP qua stdio |
 | 7 | Bảo mật | CHƯA BẮT ĐẦU (có quy tắc) | `docs/07-security.md` | Nguyên tắc đã ghi trong `.claude/rules/security-privacy.md` |
 | 8 | Kiểm thử toàn hệ thống | CHƯA BẮT ĐẦU | `docs/08-test-report.md` | |
 | 9 | Phát hành | CHƯA BẮT ĐẦU | `docs/09-release.md` | |
@@ -44,6 +57,7 @@ Cập nhật lần cuối: 20/11/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 20/11/2026: Chức năng 3 được nghiệm thu: chủ dự án kết nối Claude thật, Claude phân tích và soát video (`grok-video…mp4`, ghi "claude"). MVP-A đủ chức năng trên Mac; còn 3 điểm chưa kiểm chứng (VLM, SRT trong CapCut/Premiere, đo kết nối mạng).
 - 20/11/2026 (đêm): Claude tự làm chức năng 3 theo ủy quyền. Tìm và sửa 4 lỗi trong lúc tự kiểm thử: `get_shot` không trả được ảnh; database mới bị "locked" khi nhiều nơi mở cùng lúc lần đầu; ghi `job.json` đồng thời đụng nhau; nút Sao chép hiện chữ lạ. Phát hiện lõi bỏ qua câu trả lời soát thiếu `label_probs` → app báo lỗi rõ cho AI thay vì tự điền.
 - 20/11/2026: Phần 4b được nghiệm thu (chủ dự án thử Sao chép câu lệnh, Lưu file) và commit, cùng bản sửa lỗi treo.
 - 20/11/2026: Sửa lỗi job treo ở 2% khi chạy app hoặc `analyze` từ Terminal thật (ffmpeg đọc Terminal từ nhóm tiến trình nền, bị hệ điều hành dừng). Lỗi có từ chức năng 2; thêm test tái hiện. Sửa luôn việc tiến độ bỏ sót bước khi nhiều bước bắt đầu trong cùng một giây.
