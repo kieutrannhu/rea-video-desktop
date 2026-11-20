@@ -6,6 +6,7 @@ request. Responses to htmx requests use the HX-Redirect header instead of HTTP r
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 from pathlib import Path
 from typing import Any
@@ -16,9 +17,10 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
-from rea_desktop.core import connect
+from rea_desktop.core import connect, vlm
 from rea_desktop.core.errors import InvalidJobStateError, JobNotFoundError, ReaDesktopError
 from rea_desktop.core.i18n import local_time, made_label, stage_label, strings
+from rea_desktop.core.info import app_info, notices_text
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import Job, JobOptions, JobStatus
 from rea_desktop.core.results import load_result
@@ -28,6 +30,7 @@ HERE = Path(__file__).parent
 STAGES = ["shots", "stems", "text", "classify", "speech", "report"]
 RECENT_ON_HOME = 3
 HISTORY_LIMIT = 200
+VLM_CHECK_LIMIT_S = 30  # the whole check, whatever the network does
 # Markdown from the core (remake plan) may quote text read from the video: raw HTML stays disabled.
 MD = MarkdownIt("commonmark", {"html": False, "linkify": False}).enable("table")
 
@@ -39,6 +42,11 @@ def safe_job_file(job_dir: Path, rel: str) -> Path:
     if not target.is_relative_to(root) or not target.is_file():
         raise HTTPException(404)
     return target
+
+
+def _without_title(markdown: str) -> str:
+    """The page already titles the section; drop the file's own '# …' first line."""
+    return markdown.split("\n", 1)[1] if markdown.startswith("# ") else markdown
 
 
 def claude_command(job: Job) -> str:
@@ -109,7 +117,7 @@ def build_router(ctx: WebContext) -> APIRouter:
     async def analyze_page(request: Request) -> HTMLResponse:
         with ctx.store() as store:
             recent = store.list(limit=RECENT_ON_HOME)
-        return page(request, "analyze.html", "analyze", recent=recent, vlm_ok=ctx.vlm_configured())
+        return page(request, "analyze.html", "analyze", recent=recent, vlm_ok=ctx.vlm_ready())
 
     @router.post("/jobs")
     async def create_job(request: Request) -> Response:
@@ -118,7 +126,7 @@ def build_router(ctx: WebContext) -> APIRouter:
         if not path:
             return partial(request, "partials/flash.html", kind="err", text=strings()["err_no_video"])
         mode = f.get("prompt_mode", "claude")
-        if mode == "vlm" and not ctx.vlm_configured():
+        if mode == "vlm" and not ctx.vlm_ready():
             return partial(request, "partials/flash.html", kind="err", text=strings()["err_vlm_missing"])
         options = JobOptions(use_vlm=mode == "vlm")
         try:
@@ -295,6 +303,91 @@ def build_router(ctx: WebContext) -> APIRouter:
 
     @router.get("/settings", response_class=HTMLResponse)
     async def settings_page(request: Request) -> HTMLResponse:
-        return page(request, "coming_soon.html", "settings", title=strings()["nav_settings"])
+        settings = ctx.settings()
+        with ctx.store() as store:
+            used = sum(j.result_bytes or 0 for j in store.list(limit=100_000))
+        return page(
+            request,
+            "settings.html",
+            "settings",
+            s=settings,
+            vlm_status=vlm.status(settings),
+            data_dir=ctx.paths.data,
+            used=used,
+            info=app_info(),
+            notices_html=MD.render(_without_title(notices_text())),
+            msg=request.query_params.get("msg"),
+        )
+
+    @router.post("/settings/vlm")
+    async def save_vlm(request: Request) -> Response:
+        f = await form(request)
+        settings = ctx.settings()
+        enabled = f.get("enabled") == "1"
+        base_url = (f.get("base_url") or "").strip()
+        model = (f.get("model") or "").strip()
+        try:
+            if base_url:
+                base_url = vlm.normalize_base_url(base_url)
+            if enabled and not (base_url and model):
+                raise vlm.VlmConfigError(strings()["vlm_need_fields"])
+            if f.get("api_key", "").strip():
+                vlm.set_api_key(f["api_key"])
+            if enabled and vlm.get_api_key() is None:
+                raise vlm.VlmConfigError(strings()["vlm_need_key"])
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        settings.vlm.enabled = enabled
+        settings.vlm.base_url = base_url
+        settings.vlm.model = model
+        if f.get("media") in ("both", "video", "frames"):
+            settings.vlm.media = f["media"]  # type: ignore[assignment]
+        ctx.save_settings(settings)
+        return hx_redirect(request, "/settings?msg=vlm_saved")
+
+    @router.post("/settings/vlm/test")
+    async def test_vlm(request: Request) -> Response:
+        f = await form(request)
+        key = (f.get("api_key") or "").strip() or vlm.get_api_key()
+        if not key:
+            return partial(request, "partials/flash.html", kind="err", text=strings()["vlm_need_key"])
+        base_url, model = f.get("base_url") or "", (f.get("model") or "").strip()
+        try:
+            text = await asyncio.wait_for(
+                asyncio.to_thread(vlm.check_connection, base_url, model, key), timeout=VLM_CHECK_LIMIT_S
+            )
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        except TimeoutError:
+            return partial(request, "partials/flash.html", kind="err", text=strings()["vlm_test_timeout"])
+        return partial(request, "partials/flash.html", kind="ok", text=text)
+
+    @router.post("/settings/vlm/delete-key")
+    async def delete_vlm_key(request: Request) -> Response:
+        vlm.delete_api_key()
+        settings = ctx.settings()
+        settings.vlm.enabled = False
+        ctx.save_settings(settings)
+        return hx_redirect(request, "/settings?msg=key_deleted")
+
+    @router.post("/settings/general")
+    async def save_general(request: Request) -> Response:
+        f = await form(request)
+        settings = ctx.settings()
+        if f.get("max_concurrent_jobs") in ("1", "2"):
+            settings.max_concurrent_jobs = int(f["max_concurrent_jobs"])
+        ctx.save_settings(settings)
+        return hx_redirect(request, "/settings?msg=general_saved")
+
+    @router.post("/settings/rebuild-history")
+    async def rebuild_history(request: Request) -> Response:
+        with ctx.store() as store:
+            n = store.rebuild_from_job_json()
+        return hx_redirect(request, f"/settings?msg=rebuilt_{n}")
+
+    @router.post("/settings/open-data")
+    async def open_data(request: Request) -> Response:
+        ctx.open_folder(ctx.paths.data)
+        return Response(status_code=204)
 
     return router

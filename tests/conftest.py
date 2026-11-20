@@ -3,6 +3,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
+import keyring
+import keyring.backend
+import keyring.errors
 import pytest
 
 from rea_desktop.core.jobs import JobStore
@@ -32,3 +35,35 @@ def video(tmp_path: Path) -> Path:
     p = tmp_path / "Video quảng cáo nước ép.mp4"
     p.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"x" * 1000)
     return p
+
+
+class MemoryKeyring(keyring.backend.KeyringBackend):
+    """Tests must never read or write the developer's real Keychain / Credential Manager."""
+
+    priority = 1  # type: ignore[assignment]
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.items: dict[tuple[str, str], str] = {}
+
+    def get_password(self, service: str, username: str) -> str | None:
+        return self.items.get((service, username))
+
+    def set_password(self, service: str, username: str, password: str) -> None:
+        self.items[(service, username)] = password
+
+    def delete_password(self, service: str, username: str) -> None:
+        if (service, username) not in self.items:
+            raise keyring.errors.PasswordDeleteError(username)
+        del self.items[(service, username)]
+
+
+@pytest.fixture(autouse=True)
+def memory_keyring(monkeypatch: pytest.MonkeyPatch) -> Iterator[MemoryKeyring]:
+    previous = keyring.get_keyring()
+    kr = MemoryKeyring()
+    keyring.set_keyring(kr)
+    for k in ("REA_VLM_BASE_URL", "REA_VLM_API_KEY", "REA_VLM_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    yield kr
+    keyring.set_keyring(previous)

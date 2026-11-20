@@ -68,4 +68,4 @@ docs/                  yêu cầu, kiến trúc, dữ liệu, giao diện, trạ
 ## Giấy phép bên thứ ba
 
 - rea-video: Apache-2.0 (`vendor/rea-video/LICENSE`, `vendor/rea-video/NOTICE`)
-- Danh sách đầy đủ (ffmpeg, model AI, thư viện Python) sẽ có trong `THIRD_PARTY_NOTICES.md` trước khi phát hành.
+- Danh sách đầy đủ (ffmpeg, model AI, thư viện Python): `backend/rea_desktop/licenses/THIRD_PARTY_NOTICES.md` (tạo lại bằng `uv run python scripts/gen_third_party_notices.py`), cũng xem được trong app ở Cài đặt → Giới thiệu.

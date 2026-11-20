@@ -2,12 +2,12 @@
 
 Cập nhật lần cuối: 20/11/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-A đã nghiệm thu trên Mac; chờ quyết định gộp nhánh và kế hoạch MVP-B)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-B: B1 đã nghiệm thu; tiếp theo B2 Khởi tạo lần đầu)**
 
 ### Tiếp tục từ đây
 
-1. Chủ dự án quyết định gộp `feat/mcp` (đã chứa `feat/job-engine` và `feat/ui-analyze-history`, nối tiếp nhau) vào `main`.
-2. Trình kế hoạch MVP-B: Cài đặt + API key VLM (F8), Khởi tạo lần đầu (F9), đóng gói Mac + Windows, kiểm thử trên Windows.
+1. MVP-B đã duyệt (20/11/2026), làm theo thứ tự: **B1** Cài đặt (F8) → **B2** Khởi tạo lần đầu (F9) → **B3** bộ cài Mac (.app + .dmg, chưa ký) → **B4** bộ cài Windows (script PowerShell build trên máy Windows thật, ra .zip) → **B5** kiểm chứng 3 điểm treo của MVP-A (đo mạng, SRT trong CapCut/Premiere, VLM nếu có key).
+2. Quyết định đã chốt: thử Windows bằng máy thật (không dùng GitHub); đóng kèm ffmpeg bản GPL (lõi cần libx264) như chương trình riêng, kèm thông báo giấy phép + link mã nguồn.
 
 ### Đối chiếu tiêu chí nghiệm thu MVP-A (PRD mục 6, trên Mac chip Apple)
 
@@ -57,6 +57,10 @@ Cập nhật lần cuối: 20/11/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 20/11/2026: B1 được nghiệm thu: chủ dự án nhập key Gemini thật, "Kiểm tra kết nối" báo kết nối được (sau bản sửa IPv4).
+- 20/11/2026: Chủ dự án báo "Kiểm tra kết nối" VLM không hiện gì. Nguyên nhân: mạng có IPv6 không dùng được, urllib thử 8 địa chỉ IPv6 trước (20 s mỗi cái) → vài phút im lặng; cùng lỗi sẽ làm treo tải model và gọi VLM của lõi. Sửa: ưu tiên IPv4 cho mọi tiến trình (`core/net.py`), giới hạn kiểm tra 30 s, hiện "Đang kiểm tra…", báo đúng key sai của Gemini (lỗi 400), gợi ý địa chỉ Gemini dạng OpenAI.
+- 20/11/2026: B1 (màn hình Cài đặt, VLM với key trong Keychain, giấy phép bên thứ ba) xong trên nhánh `feat/mvp-b-settings`, chờ nghiệm thu: 127 test nhanh, 20 Playwright, 4 lõi thật.
+- 20/11/2026: Gộp `feat/mcp` vào `main` (fast-forward). Duyệt kế hoạch MVP-B, bắt đầu B1 trên nhánh `feat/mvp-b-settings`.
 - 20/11/2026: Chức năng 3 được nghiệm thu: chủ dự án kết nối Claude thật, Claude phân tích và soát video (`grok-video…mp4`, ghi "claude"). MVP-A đủ chức năng trên Mac; còn 3 điểm chưa kiểm chứng (VLM, SRT trong CapCut/Premiere, đo kết nối mạng).
 - 20/11/2026 (đêm): Claude tự làm chức năng 3 theo ủy quyền. Tìm và sửa 4 lỗi trong lúc tự kiểm thử: `get_shot` không trả được ảnh; database mới bị "locked" khi nhiều nơi mở cùng lúc lần đầu; ghi `job.json` đồng thời đụng nhau; nút Sao chép hiện chữ lạ. Phát hiện lõi bỏ qua câu trả lời soát thiếu `label_probs` → app báo lỗi rõ cho AI thay vì tự điền.
 - 20/11/2026: Phần 4b được nghiệm thu (chủ dự án thử Sao chép câu lệnh, Lưu file) và commit, cùng bản sửa lỗi treo.

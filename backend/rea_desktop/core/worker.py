@@ -59,6 +59,9 @@ def _error_for(exc: BaseException) -> tuple[str, str]:
 def run_job_child(job_id: str, paths: AppPaths) -> None:
     """Entry point of the child process: run one job to the end and record the result."""
     _detach_from_terminal_ctrl_c()
+    from rea_desktop.core.net import prefer_ipv4_first
+
+    prefer_ipv4_first()  # a spawned child starts fresh: model downloads and VLM calls go through here
     store = JobStore(paths)
     out = store.job_dir(job_id)
     out.mkdir(parents=True, exist_ok=True)
@@ -72,6 +75,10 @@ def run_job_child(job_id: str, paths: AppPaths) -> None:
             raise VideoNotFoundError(f"Không còn thấy video gốc ở {video}. File đã bị chuyển hoặc xoá?")
         os.environ["REA_VIDEO_MODELS"] = str(paths.models_dir)
         put_ffmpeg_first_on_path()
+        if job.options.use_vlm:
+            from rea_desktop.core.vlm import vlm_env
+
+            os.environ.update(vlm_env(paths))  # this child process only; the key never touches disk
 
         last_time, last_stage = 0.0, ""
 

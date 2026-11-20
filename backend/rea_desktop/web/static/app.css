@@ -177,3 +177,19 @@ iframe.report { width: 100%; height: calc(100vh - 260px); min-height: 480px; bor
 .cards .card pre { white-space: pre-wrap; word-break: break-all; }
 .cards .card p { overflow-wrap: anywhere; }
 .cards h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ---- settings ---- */
+.card.section { margin-bottom: 16px; max-width: 860px; }
+.card.section h2 { display: flex; gap: 8px; align-items: center; }
+.card.section label.f { max-width: 560px; }
+select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+input[type=password] { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+.wrap { overflow-wrap: anywhere; }
+table.kv th, table.kv td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.kv th { color: var(--muted); font-weight: 500; }
+details summary { cursor: pointer; margin-top: 12px; }
+.row.bottom { align-items: flex-end; }
+
+/* htmx shows these while a request runs (hx-indicator) */
+.htmx-indicator { display: none; }
+.htmx-request.htmx-indicator, .htmx-request .htmx-indicator { display: inline; }

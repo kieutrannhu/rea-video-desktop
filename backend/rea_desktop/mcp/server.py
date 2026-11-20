@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import functools
 import logging
-import os
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -21,7 +20,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from rea_desktop import __version__
 from rea_desktop.core import review as review_core
-from rea_desktop.core import sections
+from rea_desktop.core import sections, vlm
 from rea_desktop.core.connect import touch_last_seen
 from rea_desktop.core.errors import ReaDesktopError
 from rea_desktop.core.i18n import stage_label
@@ -34,8 +33,6 @@ from rea_desktop.core.settings import load_settings
 log = logging.getLogger(__name__)
 
 WAIT_MAX_S = 55
-VLM_ENV = ("REA_VLM_BASE_URL", "REA_VLM_API_KEY", "REA_VLM_MODEL")
-
 INSTRUCTIONS = """rea-desktop reverse-engineers how a video was made, shot by shot (live action, AI video, 3D, code
 render, screen capture...), separates voice / music / effects and plans a remake. Everything runs on the
 user's computer.
@@ -93,7 +90,7 @@ def build_server(paths_factory: Callable[[], AppPaths] = app_paths) -> MCPServer
         once; then call wait_job. use_vlm sends frames to the user's paid VLM service: only when the user
         asks for it. If the same video was analyzed before, that finished job is returned (created=false)
         unless force=true."""
-        if use_vlm and not all(os.environ.get(k) for k in VLM_ENV):
+        if use_vlm and not vlm.ready(paths_factory()):
             raise ToolError(
                 "VLM is not configured in rea-desktop. Analyze without use_vlm and review the shots yourself."
             )

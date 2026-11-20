@@ -250,3 +250,41 @@ def test_every_page_renders_cleanly(page: Page, app: App, video: Path) -> None:
 def _expected(text: str) -> bool:
     # The core's report.html may contain scripts; the sandboxed frame refusing them is the point.
     return "frame is sandboxed and the 'allow-scripts' permission is not set" in text
+
+
+def test_settings_vlm_flow(page: Page, tmp_paths: AppPaths) -> None:
+    from rea_desktop.core import vlm
+    from tests.fake_vlm import fake_vlm
+
+    # real Settings + (in-memory) keychain decide whether the VLM is ready
+    server, port = start_server(TOKEN, WebContext(paths=tmp_paths, open_folder=lambda p: None))
+    base = f"http://127.0.0.1:{port}"
+    try:
+        with fake_vlm() as fv:
+            page.goto(f"{base}/?token={TOKEN}")
+            expect(page.get_by_role("radio", name="Bằng VLM trong app")).to_be_disabled()
+            page.goto(f"{base}/settings")
+            expect(page.get_by_text("Đang tắt")).to_be_visible()
+            page.get_by_label("Bật VLM").check()
+            page.get_by_label("Địa chỉ dịch vụ").fill(fv.base_url)
+            page.get_by_label("Tên model").fill("vision-1")
+            page.get_by_label("API key").fill(fv.good_key)
+            fv.mode = "slow"  # the user must see that something is happening
+            indicator = page.locator("#vlm-testing")
+            expect(indicator).to_be_hidden()
+            page.get_by_role("button", name="Kiểm tra kết nối").click()
+            expect(indicator).to_be_visible()
+            expect(page.get_by_role("button", name="Kiểm tra kết nối")).to_be_disabled()
+            expect(page.get_by_role("alert")).to_contain_text("Kết nối được tới 127.0.0.1")
+            expect(indicator).to_be_hidden()
+            fv.mode = "ok"
+            page.get_by_role("button", name="Lưu", exact=True).first.click()
+            expect(page.get_by_text("Đã lưu cài đặt VLM.")).to_be_visible()
+            expect(page.get_by_text("Đang bật")).to_be_visible()
+            assert page.get_by_label("API key").input_value() == ""  # the stored key never comes back
+            assert fv.good_key not in page.content()
+            assert vlm.get_api_key() == fv.good_key
+            page.goto(f"{base}/")
+            expect(page.get_by_role("radio", name="Bằng VLM trong app")).to_be_enabled()
+    finally:
+        server.should_exit = True

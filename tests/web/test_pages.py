@@ -174,7 +174,3 @@ def test_video_names_are_escaped(client: TestClient, tmp_path: Path, tmp_paths: 
     _done(tmp_paths, evil)
     page = client.get("/history").text
     assert "<img src=x" not in page and "&lt;img src=x onerror=alert(1)&gt;" in page
-
-
-def test_coming_soon_pages(client: TestClient) -> None:
-    assert "Sắp có" in client.get("/settings").text
