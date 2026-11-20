@@ -288,3 +288,34 @@ def test_settings_vlm_flow(page: Page, tmp_paths: AppPaths) -> None:
             expect(page.get_by_role("radio", name="Bằng VLM trong app")).to_be_enabled()
     finally:
         server.should_exit = True
+
+
+def test_first_run_setup_flow(page: Page, tmp_paths: AppPaths) -> None:
+    from rea_desktop.core.setup import ModelSetup
+    from tests.fake_models import Gate, items
+
+    gate = Gate()
+    setup = ModelSetup(tmp_paths, items_factory=items(gate=gate), ffmpeg_check=lambda: Path("/usr/bin"))
+    server, port = start_server(
+        TOKEN,
+        WebContext(paths=tmp_paths, open_folder=lambda p: None, vlm_configured=lambda: False, setup=setup),
+    )
+    base = f"http://127.0.0.1:{port}"
+    try:
+        page.goto(f"{base}/?token={TOKEN}")  # first launch lands on the setup screen
+        expect(page.get_by_role("heading", name="Chuẩn bị lần đầu")).to_be_visible()
+        expect(page.get_by_text("Đang tải", exact=False).first).to_be_visible()
+        expect(page.get_by_text("⚠ Bỏ qua")).to_have_count(0)
+        page.get_by_role("button", name="Ẩn xuống, tải ngầm").click()
+        expect(page.get_by_role("heading", name="Phân tích video")).to_be_visible()
+        expect(page.get_by_role("button", name="Phân tích", exact=True)).to_be_disabled()
+        expect(page.locator("#side").get_by_text("Đang tải dữ liệu phân tích")).to_be_visible()
+        gate.release.set()
+        setup.wait(15)
+        page.goto(f"{base}/setup")
+        expect(page.get_by_text("Đã sẵn sàng. Bạn có thể phân tích video.")).to_be_visible()
+        expect(page.get_by_text("⚠ Bỏ qua")).to_be_visible()  # optional speaker model failed: warning only
+        page.get_by_role("link", name="Bắt đầu dùng").click()
+        expect(page.get_by_role("button", name="Phân tích", exact=True)).to_be_enabled()
+    finally:
+        server.should_exit = True

@@ -17,6 +17,7 @@ import uvicorn
 
 from rea_desktop.core.paths import app_paths
 from rea_desktop.core.settings import load_settings
+from rea_desktop.core.setup import ModelSetup
 from rea_desktop.core.worker import BackgroundWorker
 from rea_desktop.web.app import create_app
 from rea_desktop.web.context import WebContext
@@ -94,7 +95,10 @@ def run_desktop() -> int:
     paths = app_paths()
     token = secrets.token_urlsafe(32)
     api = JsApi()
-    server, port = start_server(token, WebContext(paths=paths, save_file=api._save_file))
+    setup = ModelSetup(paths)
+    if setup.needs_setup():
+        setup.start()  # first launch: download the models while the window opens
+    server, port = start_server(token, WebContext(paths=paths, save_file=api._save_file, setup=setup))
     worker = BackgroundWorker(
         paths, max_running=lambda: load_settings(paths.settings_file).settings.max_concurrent_jobs
     ).start()

@@ -2,7 +2,7 @@
 
 Cập nhật lần cuối: 20/11/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-B: B1 đã nghiệm thu; tiếp theo B2 Khởi tạo lần đầu)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-B: B1, B2 đã nghiệm thu; tiếp theo B3 bộ cài Mac)**
 
 ### Tiếp tục từ đây
 
@@ -57,6 +57,8 @@ Cập nhật lần cuối: 20/11/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 20/11/2026: B2 được nghiệm thu và commit.
+- 20/11/2026: B2 (màn Khởi tạo lần đầu) xong trên nhánh `feat/mvp-b-settings`, chờ nghiệm thu. Tải thật 6 model vào thư mục trống: 457 MB trong 36 giây, model người nói báo cảnh báo như dự kiến. 138 test nhanh, 22 Playwright, 4 lõi thật.
 - 20/11/2026: B1 được nghiệm thu: chủ dự án nhập key Gemini thật, "Kiểm tra kết nối" báo kết nối được (sau bản sửa IPv4).
 - 20/11/2026: Chủ dự án báo "Kiểm tra kết nối" VLM không hiện gì. Nguyên nhân: mạng có IPv6 không dùng được, urllib thử 8 địa chỉ IPv6 trước (20 s mỗi cái) → vài phút im lặng; cùng lỗi sẽ làm treo tải model và gọi VLM của lõi. Sửa: ưu tiên IPv4 cho mọi tiến trình (`core/net.py`), giới hạn kiểm tra 30 s, hiện "Đang kiểm tra…", báo đúng key sai của Gemini (lỗi 400), gợi ý địa chỉ Gemini dạng OpenAI.
 - 20/11/2026: B1 (màn hình Cài đặt, VLM với key trong Keychain, giấy phép bên thứ ba) xong trên nhánh `feat/mvp-b-settings`, chờ nghiệm thu: 127 test nhanh, 20 Playwright, 4 lõi thật.

@@ -13,6 +13,7 @@ from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.paths import AppPaths
 from rea_desktop.core.proc import open_in_file_manager
 from rea_desktop.core.settings import Settings, load_settings, save_settings
+from rea_desktop.core.setup import ModelSetup
 
 
 @dataclass
@@ -23,6 +24,7 @@ class WebContext:
     # Native "Save as" for job files; None in a plain browser, where the page offers a download link instead.
     save_file: Callable[[Path], bool] | None = None
     claude_config: Callable[[], Path] = claude_desktop_config_path
+    setup: ModelSetup | None = None  # first-run model downloads; None = treat models as present (tests, MCP)
     extra: dict[str, object] = field(default_factory=dict)
 
     @contextmanager
@@ -33,6 +35,9 @@ class WebContext:
             yield s
         finally:
             s.close()
+
+    def models_ready(self) -> bool:
+        return self.setup is None or self.setup.snapshot().ready
 
     def vlm_ready(self) -> bool:
         return self.vlm_configured() if self.vlm_configured is not None else vlm.ready(self.paths)

@@ -1,0 +1,31 @@
+{% if snap is not none %}
+<div class="card section">
+  <div class="bar big"><i style="width: {{ snap.percent }}%"></i></div>
+  <p class="muted small">{{ t.setup_total.format(pct=snap.percent) }}</p>
+  {% for it in snap.items %}
+  <div class="check">
+    <div class="grow">
+      <div>{{ t["setup_item_" ~ it.key] }}{% if not it.required %} <span class="muted small">({{ t.setup_optional }})</span>{% endif %}
+        {% if it.total_bytes %}<span class="muted small">· {{ it.total_bytes | size }}</span>{% endif %}</div>
+      {% if it.status == "running" %}<div class="bar"><i style="width: {{ it.percent }}%"></i></div>{% endif %}
+      {% if it.message %}<div class="small {{ 'err-text' if it.status == 'failed' else 'muted' }}">{{ it.message }}</div>{% endif %}
+      {% if it.status == "warning" and t.get("setup_warning_" ~ it.key) %}<div class="small muted">{{ t["setup_warning_" ~ it.key] }}</div>{% endif %}
+      {% if it.key == "ffmpeg" and it.status == "failed" %}<div class="small muted">{{ t.setup_ffmpeg_hint }}</div>{% endif %}
+    </div>
+    {% set cls = {"done": "ok", "failed": "err", "warning": "warnst", "running": "run", "pending": "mutedst"}[it.status] %}
+    <span class="st {{ cls }}">{% if it.status == "running" and it.percent >= 99 %}{{ t.setup_st_unpacking }}{% elif it.status == "running" %}{{ t.setup_st_running }} {{ it.percent }}%{% else %}{{ t["setup_st_" ~ it.status] }}{% endif %}</span>
+  </div>
+  {% endfor %}
+</div>
+<div class="row">
+  {% if snap.ready and not snap.running %}
+    <div class="note ok grow">{{ t.setup_ready }}</div>
+    <a class="btn primary" href="/">{{ t.setup_start_using }}</a>
+  {% else %}
+    {% if not snap.running and snap.items | selectattr("status", "in", ["failed", "warning"]) | list %}
+    <button class="btn primary" hx-post="/setup/retry" hx-target="#dialog">{{ t.setup_retry }}</button>
+    {% endif %}
+    <button class="btn" hx-post="/setup/dismiss" hx-target="#dialog">{{ t.setup_hide }}</button>
+  {% endif %}
+</div>
+{% endif %}

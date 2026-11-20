@@ -1,3 +1,18 @@
+{% if setup %}
+<a class="running" href="/setup" title="{{ t.sidebar_setup }} · {{ setup.percent }}%">
+  <div class="runtext">
+    <div class="muted small">{{ t.sidebar_setup }}</div>
+    <div class="bar"><i style="width: {{ setup.percent }}%"></i></div>
+    <div class="muted small">{{ setup.percent }}%</div>
+  </div>
+  {% set dash = (setup.percent * 0.942) | round(1) %}
+  <svg class="ring" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+    <circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/>
+    <circle cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="{{ dash }} 94.2" transform="rotate(-90 18 18)"/>
+    <text x="18" y="22" text-anchor="middle" font-size="10" fill="currentColor">{{ setup.percent }}</text>
+  </svg>
+</a>
+{% endif %}
 {% if running %}
 <a class="running" href="/jobs/{{ running.id }}" title="{{ t.sidebar_running }} {{ running.video_name }} · {{ running.progress | pct }}">
   <div class="runtext">

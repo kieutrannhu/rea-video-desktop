@@ -24,6 +24,7 @@ from rea_desktop.core.info import app_info, notices_text
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import Job, JobOptions, JobStatus
 from rea_desktop.core.results import load_result
+from rea_desktop.core.setup import SetupSnapshot
 from rea_desktop.web.context import WebContext
 
 HERE = Path(__file__).parent
@@ -114,14 +115,56 @@ def build_router(ctx: WebContext) -> APIRouter:
     # ---- Analyze (S1) -------------------------------------------------------------------------------
 
     @router.get("/", response_class=HTMLResponse)
-    async def analyze_page(request: Request) -> HTMLResponse:
+    async def analyze_page(request: Request) -> Response:
+        if ctx.setup is not None and ctx.setup.needs_setup() and not ctx.setup.dismissed:
+            return RedirectResponse("/setup", status_code=303)
         with ctx.store() as store:
             recent = store.list(limit=RECENT_ON_HOME)
-        return page(request, "analyze.html", "analyze", recent=recent, vlm_ok=ctx.vlm_ready())
+        return page(
+            request,
+            "analyze.html",
+            "analyze",
+            recent=recent,
+            vlm_ok=ctx.vlm_ready(),
+            models_ok=ctx.models_ready(),
+        )
+
+    # ---- First-run setup (S0) ------------------------------------------------------------------------
+
+    @router.get("/setup", response_class=HTMLResponse)
+    async def setup_page(request: Request) -> HTMLResponse:
+        if ctx.setup is not None and not ctx.setup.running and not ctx.setup.snapshot().ready:
+            ctx.setup.start()  # opening the screen is enough: nothing to click to begin
+        return page(request, "setup.html", "", snap=_snap(), models_dir=ctx.paths.models_dir)
+
+    @router.get("/setup/status", response_class=HTMLResponse)
+    async def setup_status(request: Request) -> Response:
+        snap = _snap()
+        clean = snap is not None and snap.ready and not snap.running and not snap.has_warnings
+        if request.query_params.get("auto") == "1" and clean:
+            return hx_redirect(request, "/")  # with warnings the user stays to read them, then clicks on
+        return partial(request, "partials/setup_items.html", snap=snap)
+
+    @router.post("/setup/retry")
+    async def setup_retry(request: Request) -> Response:
+        if ctx.setup is not None:
+            ctx.setup.start()
+        return hx_redirect(request, "/setup")
+
+    @router.post("/setup/dismiss")
+    async def setup_dismiss(request: Request) -> Response:
+        if ctx.setup is not None:
+            ctx.setup.dismiss()
+        return hx_redirect(request, "/")
+
+    def _snap() -> SetupSnapshot | None:
+        return ctx.setup.snapshot() if ctx.setup is not None else None
 
     @router.post("/jobs")
     async def create_job(request: Request) -> Response:
         f = await form(request)
+        if not ctx.models_ready():
+            return partial(request, "partials/flash.html", kind="err", text=strings()["err_models_missing"])
         path = (f.get("path") or "").strip()
         if not path:
             return partial(request, "partials/flash.html", kind="err", text=strings()["err_no_video"])
@@ -263,7 +306,9 @@ def build_router(ctx: WebContext) -> APIRouter:
             active = [j for j in store.list(limit=50) if not j.status.finished]
         running = next((j for j in active if j.status is JobStatus.RUNNING), None)
         queued = sum(1 for j in active if j.status is JobStatus.QUEUED)
-        return partial(request, "partials/sidebar_running.html", running=running, queued=queued)
+        snap = _snap()
+        setup = snap if snap is not None and snap.running else None
+        return partial(request, "partials/sidebar_running.html", running=running, queued=queued, setup=setup)
 
     @router.post("/ui/sidebar")
     async def set_sidebar(request: Request) -> Response:

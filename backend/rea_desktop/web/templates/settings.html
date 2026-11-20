@@ -59,6 +59,7 @@
   <p class="small wrap">{{ t.data_where.format(path=data_dir, size=used | size) }}</p>
   <div class="row">
     <button class="btn" hx-post="/settings/open-data" hx-swap="none">{{ t.open_folder }}</button>
+    <a class="btn" href="/setup">{{ t.settings_check_models }}</a>
     <button class="btn" hx-post="/settings/rebuild-history" hx-target="#dialog" hx-confirm="{{ t.data_rebuild_confirm }}">{{ t.data_rebuild }}</button>
   </div>
 </section>
