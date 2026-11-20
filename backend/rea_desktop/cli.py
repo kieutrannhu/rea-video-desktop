@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import multiprocessing
 import signal
@@ -194,11 +195,51 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _ffmpeg_on_path() -> None:
+    """The core calls `ffmpeg` by name, also outside analyses (e.g. rewriting reports after a review sent
+    over MCP). Apps such as Claude Desktop start us with a minimal PATH, so put our ffmpeg first."""
+    from rea_desktop.core.errors import FfmpegMissingError
+    from rea_desktop.core.proc import put_ffmpeg_first_on_path
+
+    with contextlib.suppress(FfmpegMissingError):  # the setup screen reports a missing ffmpeg
+        put_ffmpeg_first_on_path()
+
+
+def _clean_argv(argv: list[str]) -> list[str]:
+    """macOS may pass '-psn_0_12345' when the app is opened from Finder: not ours, drop it."""
+    return [a for a in argv if not a.startswith("-psn_")]
+
+
+def setup_logging(cmd: str | None) -> None:
+    """Log to a rotating file in the OS log folder, so problems on a user's machine leave a trace.
+    Never to stdout: in `mcp` mode stdout belongs to the MCP protocol."""
+    import logging
+    from logging.handlers import RotatingFileHandler
+
+    from rea_desktop.core.paths import app_paths
+
+    try:
+        logs = app_paths().logs
+        logs.mkdir(parents=True, exist_ok=True)
+        handler: logging.Handler = RotatingFileHandler(
+            logs / f"rea-desktop-{cmd or 'app'}.log", maxBytes=5_000_000, backupCount=5, encoding="utf-8"
+        )
+    except OSError:
+        return  # a read-only home must not stop the app
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    root = logging.getLogger()
+    root.addHandler(handler)
+    root.setLevel(logging.INFO)
+
+
 def main(argv: list[str] | None = None) -> int:
-    multiprocessing.freeze_support()  # required for PyInstaller builds on Windows
+    multiprocessing.freeze_support()  # first: a frozen app's analysis children start through here
     from rea_desktop.core.net import prefer_ipv4_first
 
     prefer_ipv4_first()  # see core/net.py: broken IPv6 made every request stall for minutes
-    args = build_parser().parse_args(argv)
+    _ffmpeg_on_path()
+    args = build_parser().parse_args(_clean_argv(sys.argv[1:] if argv is None else argv))
+    if args.cmd in (None, "app", "mcp"):
+        setup_logging(args.cmd)
     func = getattr(args, "func", _cmd_app)
     return int(func(args))
