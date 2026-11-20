@@ -11,6 +11,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from rea_desktop.adapters.patches import speaker_models_for_setup
+
 
 @dataclass(frozen=True)
 class ModelItem:
@@ -48,7 +50,7 @@ def model_items() -> list[ModelItem]:
             False,
             35_000_000,
             (f"{speakers.SEG_DIR}/{speakers.SEG_FILE}", speakers.EMB_NAME),
-            speakers.ensure_models,
+            speaker_models_for_setup,  # records / clears the "known bad" marker the analyses read
         ),
         ModelItem("faces", False, 232_589, (faces.MODEL_NAME,), _faces),
     ]

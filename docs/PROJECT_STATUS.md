@@ -57,6 +57,7 @@ Cập nhật lần cuối: 20/11/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 20/11/2026: Bản vá: lõi không còn tải lại model người nói (~28 MB) ở mỗi lần phân tích sau khi đã biết file sai checksum. Chạy thật 2 lần: lần 2 không tải, nhanh hơn ~10 s.
 - 20/11/2026: B2 được nghiệm thu và commit.
 - 20/11/2026: B2 (màn Khởi tạo lần đầu) xong trên nhánh `feat/mvp-b-settings`, chờ nghiệm thu. Tải thật 6 model vào thư mục trống: 457 MB trong 36 giây, model người nói báo cảnh báo như dự kiến. 138 test nhanh, 22 Playwright, 4 lõi thật.
 - 20/11/2026: B1 được nghiệm thu: chủ dự án nhập key Gemini thật, "Kiểm tra kết nối" báo kết nối được (sau bản sửa IPv4).
