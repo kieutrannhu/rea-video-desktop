@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import multiprocessing
-import os
 import signal
 import sys
 import time
@@ -20,7 +19,6 @@ if TYPE_CHECKING:  # heavy modules are imported lazily so `--version` and `mcp` 
     from rea_desktop.core.runner import ForegroundJob
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_CANCELLED = 0, 1, 2, 130
-VLM_ENV = ("REA_VLM_BASE_URL", "REA_VLM_API_KEY", "REA_VLM_MODEL")
 
 
 def _cmd_app(_: argparse.Namespace) -> int:
@@ -116,13 +114,14 @@ def run_analyze(
     out: TextIO = sys.stdout,
     err: TextIO = sys.stderr,
 ) -> int:
+    from rea_desktop.core import vlm
     from rea_desktop.core.errors import ReaDesktopError
     from rea_desktop.core.i18n import local_time, t
     from rea_desktop.core.models import JobOptions, JobStatus
     from rea_desktop.core.paths import app_paths
     from rea_desktop.core.runner import ForegroundJob
 
-    if args.vlm and not all(os.environ.get(k) for k in VLM_ENV):
+    if args.vlm and not vlm.ready(app_paths()):
         print(t("cli_vlm_missing"), file=err)
         return EXIT_USAGE
     runner = make_runner() if make_runner else ForegroundJob(app_paths())
@@ -197,6 +196,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     multiprocessing.freeze_support()  # required for PyInstaller builds on Windows
+    from rea_desktop.core.net import prefer_ipv4_first
+
+    prefer_ipv4_first()  # see core/net.py: broken IPv6 made every request stall for minutes
     args = build_parser().parse_args(argv)
     func = getattr(args, "func", _cmd_app)
     return int(func(args))
