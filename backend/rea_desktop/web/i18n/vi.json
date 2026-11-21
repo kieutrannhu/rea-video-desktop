@@ -37,6 +37,7 @@
   "cli_failed": "✗ Không phân tích xong: {message}",
   "cli_cancelling": "Đang huỷ…",
   "cli_cancelled": "Đã huỷ.",
+  "webview2_missing": "rea-desktop cần Microsoft Edge WebView2 Runtime để hiển thị cửa sổ, nhưng máy này chưa có (hoặc bản quá cũ).\n\nApp sẽ mở trang tải của Microsoft: chọn \"Evergreen Bootstrapper\", cài xong rồi mở lại rea-desktop.",
   "cli_report": "Báo cáo",
   "cli_for_ai": "Cho AI",
   "cli_log": "Chi tiết kỹ thuật",

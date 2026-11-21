@@ -19,7 +19,18 @@ def app_info() -> dict[str, object]:
         "platform": f"{platform.system()} {platform.machine()}",
         "data_dir": str(paths.data),
         "cache_dir": str(paths.cache),
+        "ffmpeg_dir": _ffmpeg_dir(),
     }
+
+
+def _ffmpeg_dir() -> str | None:
+    from rea_desktop.core.errors import FfmpegMissingError
+    from rea_desktop.core.proc import ffmpeg_dir
+
+    try:
+        return str(ffmpeg_dir())
+    except FfmpegMissingError:
+        return None
 
 
 NOTICES = Path(__file__).resolve().parent.parent / "licenses" / "THIRD_PARTY_NOTICES.md"

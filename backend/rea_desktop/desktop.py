@@ -8,6 +8,7 @@ import logging
 import secrets
 import shutil
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
@@ -89,7 +90,70 @@ def _bind_drop(window: Any) -> None:
     window.dom.document.events.drop += DOMEventHandler(lambda e: _on_drop(window, e), True, True)
 
 
+# ---- Windows: the window needs the Microsoft Edge WebView2 Runtime ---------------------------------------
+
+WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
+WEBVIEW2_MIN = (86, 0, 622, 0)  # what pywebview's Edge backend needs
+# registry keys of the runtime (stable, beta, dev, canary), as checked by pywebview itself
+_WEBVIEW2_KEYS = (
+    "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+    "{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}",
+    "{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}",
+    "{65C35B14-6C1D-4122-AC46-7148CC9D6497}",
+)
+
+
+def _parse_version(text: str) -> tuple[int, ...]:
+    try:
+        return tuple(int(x) for x in text.strip().split("."))
+    except ValueError:
+        return ()
+
+
+def webview2_ok(read_versions: Any = None) -> bool:
+    """True if a WebView2 Runtime new enough for pywebview is installed. Without it pywebview silently
+    falls back to the old Internet Explorer engine, which cannot show our interface."""
+    versions = (read_versions or _read_webview2_versions)()
+    return any(_parse_version(v) >= WEBVIEW2_MIN for v in versions)
+
+
+def _read_webview2_versions() -> list[str]:
+    if sys.platform != "win32":
+        return []
+    import winreg
+
+    found = []
+    places = [
+        (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\EdgeUpdate\Clients"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\EdgeUpdate\Clients"),
+    ]
+    for hive, base in places:
+        for key in _WEBVIEW2_KEYS:
+            try:
+                with winreg.OpenKey(hive, rf"{base}\{key}") as k:
+                    found.append(str(winreg.QueryValueEx(k, "pv")[0]))
+            except OSError:
+                continue
+    return found
+
+
+def _tell_webview2_missing() -> None:
+    import ctypes
+    import webbrowser
+
+    from rea_desktop.core.i18n import t
+
+    log.error("WebView2 Runtime missing or too old; window not opened")
+    ctypes.windll.user32.MessageBoxW(None, t("webview2_missing"), "rea-desktop", 0x30)  # type: ignore[attr-defined]
+    webbrowser.open(WEBVIEW2_URL)
+
+
 def run_desktop() -> int:
+    if sys.platform == "win32" and not webview2_ok():
+        _tell_webview2_missing()
+        return 1
+
     import webview
 
     paths = app_paths()
@@ -112,7 +176,8 @@ def run_desktop() -> int:
     )
     api._window = window
     try:
-        webview.start(_bind_drop, (window,))
+        # Windows: insist on the Edge engine (checked above), never the Internet Explorer fallback
+        webview.start(_bind_drop, (window,), gui="edgechromium" if sys.platform == "win32" else None)
     finally:
         worker.stop()
         server.should_exit = True

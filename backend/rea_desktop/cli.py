@@ -233,7 +233,11 @@ def setup_logging(cmd: str | None) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    multiprocessing.freeze_support()  # first: a frozen app's analysis children start through here
+    from rea_desktop.core.proc import ensure_std_streams, hide_child_windows
+
+    ensure_std_streams()  # windowed Windows app: stdout / stderr are None
+    hide_child_windows()  # Windows: no console window flashing for each ffmpeg call (also in children)
+    multiprocessing.freeze_support()  # a frozen app's analysis children start through here
     from rea_desktop.core.net import prefer_ipv4_first
 
     prefer_ipv4_first()  # see core/net.py: broken IPv6 made every request stall for minutes

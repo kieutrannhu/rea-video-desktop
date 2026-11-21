@@ -15,6 +15,7 @@ from rea_desktop.core.errors import ReaDesktopError
 from rea_desktop.core.fileio import write_text_atomic
 
 SERVER_NAME = "rea-desktop"
+WINDOWS_CLI_EXE = "rea-desktop-cli.exe"  # console build of the same app (packaging/rea-desktop.spec)
 
 
 class ClaudeConfigError(ReaDesktopError):
@@ -23,8 +24,14 @@ class ClaudeConfigError(ReaDesktopError):
 
 def mcp_command() -> tuple[str, list[str]]:
     """(command, args) that start our MCP server, for this installation."""
-    if getattr(sys, "frozen", False):  # packaged app: the executable itself
-        return sys.executable, ["mcp"]
+    if getattr(sys, "frozen", False):  # packaged app
+        exe = Path(sys.executable)
+        # Windows: the window app has no stdin/stdout (GUI program); MCP talks over them, so AI apps
+        # start the console twin shipped in the same folder.
+        cli = exe.with_name(WINDOWS_CLI_EXE)
+        if sys.platform == "win32" and cli.is_file():
+            return str(cli), ["mcp"]
+        return str(exe), ["mcp"]
     exe = Path(sys.executable)
     script = exe.with_name("rea-desktop.exe" if os.name == "nt" else "rea-desktop")
     if script.is_file():

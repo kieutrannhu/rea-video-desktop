@@ -60,6 +60,10 @@ def run_job_child(job_id: str, paths: AppPaths) -> None:
     """Entry point of the child process: run one job to the end and record the result."""
     _detach_from_terminal_ctrl_c()
     from rea_desktop.core.net import prefer_ipv4_first
+    from rea_desktop.core.proc import ensure_std_streams, hide_child_windows
+
+    ensure_std_streams()
+    hide_child_windows()  # spawned from a plain interpreter (`uv run`), main() did not run here
 
     prefer_ipv4_first()  # a spawned child starts fresh: model downloads and VLM calls go through here
     store = JobStore(paths)
