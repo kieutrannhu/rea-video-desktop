@@ -232,7 +232,13 @@ Step "Packaged: no console window flashes during an analysis" {
     $p = Start-Process -FilePath $Gui -ArgumentList @("analyze", "`"$video`"", "--force") -PassThru
     $null = $p.Handle   # keeps the exit code readable after the process ends
     $new = @{}; $ff = 0; $samples = 0
+    $deadline = (Get-Date).AddMinutes(15)
     while (-not $p.HasExited) {
+        if ((Get-Date) -gt $deadline) {
+            # a frozen app that crashed shows an error dialog and waits forever: never hang the build
+            Stop-Process -Id $p.Id -Force
+            throw "analysis from the window program did not finish in 15 minutes (error dialog?)"
+        }
         foreach ($h in [ConsoleWindows]::Visible()) { if ($before -notcontains $h) { $new[$h] = $true } }
         $ff += @(Get-Process -Name ffmpeg, ffprobe -ErrorAction SilentlyContinue).Count
         $samples++

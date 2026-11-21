@@ -26,7 +26,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
 
       # analysis models (~450 MB) and downloaded build tools: kept between runs to save time
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~\AppData\Local\rea-desktop\Cache
@@ -42,6 +42,16 @@ jobs:
           if ("${{ inputs.quick }}" -eq "true") { $extra += "-Quick" }
           & powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1 @extra
           exit $LASTEXITCODE
+
+      # saved even when a check fails, so the next run skips the ~450 MB model download
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~\AppData\Local\rea-desktop\Cache
+            packaging\build\ffmpeg-8.1.1-essentials_build.zip
+            packaging\build\innosetup
+          key: win-${{ hashFiles('vendor/UPSTREAM.md', 'scripts/build_windows.ps1') }}-${{ github.run_id }}
 
       - uses: actions/upload-artifact@v4
         if: always()
