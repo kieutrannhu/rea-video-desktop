@@ -1,0 +1,22 @@
+rea-desktop: CÀI ĐẶT VÀ MỞ LẦN ĐẦU (Windows 10/11, 64-bit)
+
+1. Giải nén file zip vào một thư mục cố định, ví dụ C:\Apps\rea-desktop
+   (đừng chạy thẳng từ trong file zip hay từ thư mục Downloads tạm).
+2. Mở thư mục rea-desktop, bấm đúp rea-desktop.exe.
+   Muốn mở nhanh: chuột phải rea-desktop.exe > Send to > Desktop (create shortcut).
+
+Bản này chưa được ký số, nên lần đầu Windows có thể hiện "Windows protected your PC"
+(Windows đã bảo vệ máy tính của bạn). Cách mở:
+   a. Bấm "More info" (Thông tin thêm).
+   b. Bấm "Run anyway" (Vẫn chạy).
+Chỉ cần làm một lần.
+
+3. Máy cần Microsoft Edge WebView2 Runtime (Windows 11 có sẵn). Nếu thiếu, app sẽ báo và mở trang
+   tải của Microsoft: chọn "Evergreen Bootstrapper", cài xong rồi mở lại app.
+4. Lần đầu, app tải khoảng 450 MB dữ liệu phân tích (cần mạng, vài phút). Sau đó chạy không cần mạng.
+5. Kết nối Claude / Codex: trong app vào mục "Kết nối AI". AI dùng file rea-desktop-cli.exe
+   trong cùng thư mục, đừng xoá hay di chuyển riêng file đó.
+   Nếu sau này chuyển thư mục app đi chỗ khác, vào lại "Kết nối AI" để cập nhật đường dẫn.
+
+Dữ liệu của app nằm ở %LOCALAPPDATA%\rea-desktop (kết quả phân tích, dữ liệu tải về).
+Video gốc không bị sao chép hay thay đổi.
