@@ -2,7 +2,7 @@
 
 Cập nhật lần cuối: 20/11/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-B: B1–B3 đã nghiệm thu; B4 bộ cài Windows: code xong trên Mac, chờ chạy build trên máy Windows thật)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-B: B1–B3 đã nghiệm thu; B4 bộ cài Windows: file Setup đã build và tự kiểm đạt trên máy Windows của GitHub, chờ thử trên máy Windows thật)**
 
 ### Tiếp tục từ đây
 
@@ -52,12 +52,13 @@ Cập nhật lần cuối: 20/11/2026
 
 ## Ngoại lệ đã đồng ý
 
-- 20/11/2026: Quy tắc `cross-platform.md` yêu cầu CI (GitHub Actions) build thử cả macOS và Windows. Chủ dự án chọn chưa dùng GitHub, nên tạm thay bằng: build tay trên máy Windows thật bằng `scripts/build_windows.ps1` (tự chạy test + tự kiểm bản đóng gói, ghi `build-report.txt`). Bật CI khi đưa dự án lên GitHub.
+- 21/11/2026: Chủ dự án chọn đưa code lên GitHub (repo riêng tư `kieutrannhu/rea-desktop`) để máy Windows của GitHub tự build bản cài (`.github/workflows/build-windows.yml` chạy `scripts/build_windows.ps1`). CI mới có Windows; macOS vẫn build tay bằng `scripts/build_mac.sh` (máy Mac của GitHub tính phí gấp 10). Bản cài chưa ký số, kèm hướng dẫn bấm qua cảnh báo. Nơi phát hành: Google Drive.
 - 20/11/2026 (tối): Chủ dự án giao cho Claude tự làm chức năng 3 (MCP + Kết nối AI) **không cần duyệt từng bước**, tự kiểm thử thay (dùng Playwright nếu được), mục tiêu là sản phẩm tốt. Claude commit trên nhánh `feat/mcp`, không push, không gộp vào `main`, không sửa file cấu hình Claude thật của chủ dự án. Báo cáo đầy đủ khi chủ dự án quay lại.
 - 19/11/2026: Trong Bước 5, Claude được tự commit 3 mốc (tài liệu + quy tắc; `vendor/rea-video`; khung dự án) khi mỗi mốc kiểm tra đạt, rồi báo lại. Không push. Commit đầu tiên nằm trên `main` (bắt buộc để có lịch sử git); phần còn lại làm trên nhánh `chore/project-setup`.
 
 ## Nhật ký thay đổi trạng thái
 
+- 21/11/2026: B4: build Windows trên GitHub Actions đạt 14/14 bước (lần 3): test nhanh + 4 test lõi thật (lần 2), đóng gói, phân tích video tên tiếng Việt, 0 cửa sổ console qua 2417 lần thấy ffmpeg, MCP stdio, cửa sổ mở và chỉ nghe 127.0.0.1, Setup (Inno Setup, tiếng Việt, không cần Admin) cài im lặng / chạy / gỡ đạt. File `rea-desktop-setup-0.1.0-windows-x64.exe` 162 MB, SHA-256 `f7335f9c99354a931c527c5c970aee0be3650058dbaeda6c259d6ba8d22e9488`. Lần 1–2 tìm ra và sửa 6 lỗi chỉ có trên Windows. Chưa thử bằng người thật trên máy Windows thật.
 - 20/11/2026: B4 code xong trên Mac (nhánh `feat/mvp-b-packaging-mac`): bản vá ẩn cửa sổ console cho tiến trình con trên Windows, cặp `rea-desktop.exe` + `rea-desktop-cli.exe`, kiểm tra WebView2, spec PyInstaller Windows, ffmpeg 8.1.1 của gyan.dev (GPL v3, SHA-256 ghim), `scripts/build_windows.ps1`, hướng dẫn `docs/build-windows.md`. Chưa chạy trên Windows: chờ chủ dự án chạy script và gửi `build-report.txt`.
 - 20/11/2026: B3 được nghiệm thu (chủ dự án cài từ .dmg) và commit.
 - 20/11/2026: B3 bộ cài Mac xong trên nhánh `feat/mvp-b-packaging-mac`, chờ nghiệm thu: ffmpeg 8.1.1 + x264 tự build (chỉ liên kết thư viện macOS), .app 362 MB, .dmg 162 MB. Thử như máy mới (HOME trống, PATH không Homebrew): analyze tự tải model và xong trong 94 s; MCP qua stdio của bản cài đạt; cửa sổ mở, server chỉ nghe 127.0.0.1, màn Khởi tạo tải trong app.
