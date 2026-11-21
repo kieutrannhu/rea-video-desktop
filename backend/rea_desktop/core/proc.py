@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import os
 import shutil
 import subprocess
@@ -87,10 +88,14 @@ def hide_child_windows() -> None:
 
 def ensure_std_streams() -> None:
     """A windowed Windows app has no stdout / stderr (sys.stdout is None): give code that writes to them
-    a sink instead of a crash. Must run before anything prints."""
+    a sink instead of a crash. Existing streams write UTF-8. Must run before anything prints."""
     for name in ("stdout", "stderr"):
-        if getattr(sys, name) is None:
+        stream = getattr(sys, name)
+        if stream is None:
             setattr(sys, name, Path(os.devnull).open("w", encoding="utf-8"))  # noqa: SIM115 - lives for the process
+        elif isinstance(stream, io.TextIOWrapper) and stream.encoding.lower().replace("-", "") != "utf8":
+            # Windows pipes use the ANSI code page (cp1252), which cannot write Vietnamese file names
+            stream.reconfigure(encoding="utf-8", errors="replace")
 
 
 def open_in_file_manager(path: Path) -> None:

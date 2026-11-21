@@ -109,3 +109,28 @@ def test_packaged_windows_app_points_ai_apps_to_console_exe(
     assert connect.mcp_command() == (str(gui.parent / connect.WINDOWS_CLI_EXE), ["mcp"])
     monkeypatch.setattr(sys, "platform", "darwin")
     assert connect.mcp_command() == (str(gui), ["mcp"])
+
+
+def test_cp1252_pipe_is_switched_to_utf8(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression (first Windows CI run): `rea-desktop-cli.exe analyze --json` through a pipe crashed with
+    UnicodeEncodeError on a Vietnamese file name, because the pipe used cp1252."""
+    import io
+
+    raw = io.BytesIO()
+    pipe = io.TextIOWrapper(raw, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", pipe)
+    proc.ensure_std_streams()
+    print("video thử nghiệm")  # noqa: T201
+    sys.stdout.flush()
+    assert raw.getvalue().decode("utf-8").strip() == "video thử nghiệm"
+
+
+def test_analyze_reads_streams_at_call_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression (first Windows CI run): run_analyze bound sys.stderr (None in a windowed app) at import;
+    the progress printer then crashed and the frozen app hung on its error dialog."""
+    import inspect
+
+    from rea_desktop import cli
+
+    params = inspect.signature(cli.run_analyze).parameters
+    assert params["out"].default is None and params["err"].default is None

@@ -15,6 +15,7 @@ import logging
 import multiprocessing
 import os
 import signal
+import sys
 import threading
 import time
 import traceback
@@ -122,7 +123,7 @@ def run_job_child(job_id: str, paths: AppPaths) -> None:
 def _detach_from_terminal_ctrl_c() -> None:
     """Ctrl+C in a terminal signals the whole foreground process group. The child (and the ffmpeg it
     starts) must not die from it: the parent turns Ctrl+C into a proper cancel instead."""
-    if hasattr(os, "setpgid"):
+    if sys.platform != "win32":
         with contextlib.suppress(OSError):
             os.setpgid(0, 0)
     signal.signal(signal.SIGINT, signal.SIG_IGN)

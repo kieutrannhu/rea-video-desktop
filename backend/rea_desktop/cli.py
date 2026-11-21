@@ -11,7 +11,7 @@ import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, TextIO
+from typing import TYPE_CHECKING, TextIO, cast
 
 from rea_desktop import __version__
 
@@ -112,9 +112,12 @@ def _took(job: Job) -> str:
 def run_analyze(
     args: argparse.Namespace,
     make_runner: Callable[[], ForegroundJob] | None = None,
-    out: TextIO = sys.stdout,
-    err: TextIO = sys.stderr,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
 ) -> int:
+    # read sys.stdout / sys.stderr now, not at import: main() replaces missing ones (windowed Windows app)
+    out = out if out is not None else cast(TextIO, sys.stdout)
+    err = err if err is not None else cast(TextIO, sys.stderr)
     from rea_desktop.core import vlm
     from rea_desktop.core.errors import ReaDesktopError
     from rea_desktop.core.i18n import local_time, t

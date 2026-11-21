@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -168,9 +169,23 @@ def test_sidebar_state_is_saved(client: TestClient, ctx: WebContext) -> None:
     assert 'class="side collapsed"' in client.get("/").text
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows file names cannot contain < > (so no such video)"
+)
 def test_video_names_are_escaped(client: TestClient, tmp_path: Path, tmp_paths: AppPaths) -> None:
     evil = tmp_path / "<img src=x onerror=alert(1)>.mp4"
     evil.write_bytes(b"x" * 100)
     _done(tmp_paths, evil)
     page = client.get("/history").text
     assert "<img src=x" not in page and "&lt;img src=x onerror=alert(1)&gt;" in page
+
+
+def test_video_names_with_html_characters_are_escaped(
+    client: TestClient, tmp_path: Path, tmp_paths: AppPaths
+) -> None:
+    """The Windows-valid part of the check above: & and ' are legal in file names everywhere."""
+    odd = tmp_path / "Tom & Jerry's 'cut'.mp4"
+    odd.write_bytes(b"x" * 100)
+    _done(tmp_paths, odd)
+    page = client.get("/history").text
+    assert "Tom &amp; Jerry&#39;s &#39;cut&#39;" in page

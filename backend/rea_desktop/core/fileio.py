@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import time
 from pathlib import Path
 
 
@@ -18,7 +19,20 @@ def write_text_atomic(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
-        Path(tmp).replace(path)
+        _replace_with_retry(Path(tmp), path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
+
+
+def _replace_with_retry(src: Path, dst: Path, attempts: int = 50, wait_s: float = 0.02) -> None:
+    """Windows refuses to replace a file that another writer is replacing (or a reader has open) at that
+    instant: PermissionError. It clears within milliseconds, so try again for up to about a second."""
+    for i in range(attempts):
+        try:
+            src.replace(dst)
+            return
+        except PermissionError:
+            if i == attempts - 1:
+                raise
+            time.sleep(wait_s)
