@@ -30,9 +30,10 @@ OutputBaseFilename=rea-desktop-setup-{#AppVersion}-windows-x64
 SetupIconFile=rea-desktop.ico
 UninstallDisplayIcon={app}\rea-desktop.exe
 UninstallDisplayName=rea-desktop
-Compression=lzma2/ultra64
+; ultra64 + 4 threads ran out of memory in the 32-bit compiler on 510 MB; max in a 64-bit helper works
+Compression=lzma2/max
 SolidCompression=yes
-LZMANumBlockThreads=4
+LZMAUseSeparateProcess=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
