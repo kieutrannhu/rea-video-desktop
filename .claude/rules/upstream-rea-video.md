@@ -41,7 +41,7 @@ Khi lõi có lỗi mà không vòng qua được bằng tham số, được phé
   1. Ghi vào `vendor/PATCHES.md`: mô tả lỗi, cách tái hiện, đề xuất sửa.
   2. Hỏi chủ dự án trước khi sửa.
   3. Nếu được đồng ý: sửa tối thiểu, đánh dấu `# rea-desktop patch: <lý do>` ngay tại chỗ sửa, và báo lỗi lên repo gốc.
-- Không đổi tên, không xoá file của lõi, không thay đổi license hay `NOTICE`.
+- Không đổi tên, không xoá file của lõi, không thay đổi license hay `NOTICE`. Ngoại lệ duy nhất (chủ dự án đồng ý 09/12/2026): thư mục `docs/cases/` (video mẫu chưa rõ quyền) đã bị xoá và phải xoá lại sau mỗi lần cập nhật lõi; xem `vendor/UPSTREAM.md`.
 
 ## Cách gọi lõi
 
@@ -57,5 +57,5 @@ Khi lõi có lỗi mà không vòng qua được bằng tham số, được phé
 2. `git subtree pull --prefix vendor/rea-video https://github.com/JuneYaooo/rea-video main --squash`.
 3. Đọc thay đổi của upstream (đặc biệt `pipeline.py`, `cli.py`, `pyproject.toml`, cấu trúc `breakdown.json`).
 4. Chạy toàn bộ test, gồm test "hợp đồng" với adapter (`tests/adapters/`) và phân tích thử các video mẫu.
-5. Cập nhật `vendor/UPSTREAM.md`, ghi rõ những thay đổi ảnh hưởng tới app.
+5. Xoá lại `vendor/rea-video/docs/cases/` nếu bản mới mang nó về. Cập nhật `vendor/UPSTREAM.md`, ghi rõ những thay đổi ảnh hưởng tới app.
 6. Không gộp việc cập nhật lõi với tính năng khác trong cùng một PR.
