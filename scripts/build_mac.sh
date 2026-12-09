@@ -35,6 +35,7 @@ rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
+cp "$ROOT/packaging/FIRST_RUN.txt" "$STAGE/Read me first.txt"
 cp "$ROOT/packaging/MO_LAN_DAU.txt" "$STAGE/Mở lần đầu - đọc trước.txt"
 hdiutil create -quiet -volname "rea-desktop $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 

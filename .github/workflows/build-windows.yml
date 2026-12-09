@@ -1,6 +1,6 @@
 # Build and check the Windows installer on GitHub's Windows machine (rules: cross-platform.md).
 # Runs scripts/build_windows.ps1, the same script a developer runs by hand on Windows.
-# Start it from the Actions tab ("Run workflow"), or by pushing a version tag (v0.1.0).
+# Start it from the Actions tab ("Run workflow"); a version tag runs it through release.yml.
 name: build-windows
 
 on:
@@ -10,8 +10,11 @@ on:
         description: "Skip the slow test suite (real core, ~10 min)"
         type: boolean
         default: false
-  push:
-    tags: ["v*"]
+  workflow_call:
+    inputs:
+      quick:
+        type: boolean
+        default: false
 
 permissions:
   contents: read

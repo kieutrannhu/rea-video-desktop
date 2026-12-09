@@ -1,0 +1,22 @@
+rea-desktop: INSTALL AND FIRST LAUNCH (Mac with Apple silicon)
+
+1. Drag the rea-desktop icon into the Applications folder (a shortcut is in this window).
+2. Open Applications and double-click rea-desktop.
+
+This build is not signed with an Apple Developer certificate yet, so the first time macOS blocks it
+("cannot be opened because the developer cannot be verified" or "Apple could not verify..."). To open it:
+
+   a. Click "Done" / "Cancel" on that message.
+   b. Open System Settings > Privacy & Security.
+   c. Scroll down to Security, find the line about "rea-desktop" and click "Open Anyway".
+   d. Confirm with your password / Touch ID, then click "Open".
+
+You only do this once. After that a double-click opens it.
+
+3. On first launch the app downloads about 450 MB of analysis data (needs internet, a few minutes).
+   After that it works offline.
+4. To use it from Claude / Codex: open "Connect AI" in the app.
+5. The app starts in English; switch to Vietnamese in Settings > Language.
+
+App data: ~/Library/Application Support/rea-desktop (analysis results) and
+~/Library/Caches/rea-desktop (downloaded analysis data). Your original videos are never copied or changed.

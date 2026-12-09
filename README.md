@@ -85,8 +85,11 @@ uv run pytest -m e2e -q -p no:playwright   # Playwright drives Chrome through ev
 
 - macOS: `bash scripts/build_mac.sh` → `packaging/dist/rea-desktop-<version>-mac-arm64.dmg`. ffmpeg is built
   from the official sources (GPL build with libx264); details in `packaging/FFMPEG.md`.
-- Windows: built by GitHub Actions (`.github/workflows/build-windows.yml`, running
-  `scripts/build_windows.ps1`); see [docs/build-windows.md](docs/build-windows.md).
+- Windows: `scripts/build_windows.ps1` on a Windows PC; see [docs/build-windows.md](docs/build-windows.md).
+- GitHub Actions: `build-mac` and `build-windows` build and check each installer (Actions tab → *Run
+  workflow*). Pushing a version tag (`git tag v0.2.0 && git push origin v0.2.0`) runs `release`, which builds
+  both and creates a **draft** release with the installers and `SHA256SUMS`; it reaches users only after
+  someone clicks *Publish release*.
 
 ## Project layout
 

@@ -14,7 +14,8 @@ Bản này chưa được ký bằng chứng chỉ Apple Developer, nên lần �
 Chỉ cần làm một lần. Những lần sau bấm đúp là mở.
 
 3. Lần đầu, app tải khoảng 450 MB dữ liệu phân tích (cần mạng, vài phút). Sau đó chạy không cần mạng.
-4. Kết nối Claude / Codex: trong app vào mục "Kết nối AI".
+4. Kết nối Claude / Codex: trong app vào mục "Kết nối AI" (Connect AI).
+5. App mở bằng tiếng Anh; đổi sang tiếng Việt ở Settings > Language / Ngôn ngữ.
 
 Dữ liệu của app nằm ở ~/Library/Application Support/rea-desktop (kết quả phân tích)
 và ~/Library/Caches/rea-desktop (dữ liệu phân tích tải về). Video gốc không bị sao chép hay thay đổi.

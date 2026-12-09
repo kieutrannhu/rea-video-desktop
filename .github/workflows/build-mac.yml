@@ -1,0 +1,83 @@
+# Build and check the macOS (Apple silicon) disk image on GitHub's Mac machine (rules: cross-platform.md).
+# Runs scripts/build_mac.sh, the same script a developer runs by hand, then checks the packaged app.
+# Start it from the Actions tab ("Run workflow"); a version tag runs it through release.yml.
+name: build-mac
+
+on:
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: "Skip the slow test suite (real core, ~10 min)"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      quick:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-14   # Apple silicon (arm64)
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+
+      # analysis models (~450 MB) and the self-built ffmpeg (~10 min): kept between runs
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/Library/Caches/rea-desktop
+            packaging/build/ffmpeg
+          key: mac-${{ hashFiles('vendor/UPSTREAM.md', 'packaging/build_ffmpeg_mac.sh') }}
+          restore-keys: mac-
+
+      - name: Environment and fast tests
+        run: |
+          uv sync --locked
+          uv run pytest -q
+
+      - name: Build ffmpeg (skipped when cached) and the app
+        run: bash scripts/build_mac.sh
+
+      - name: Slow tests (real core, MCP over stdio)
+        if: ${{ !inputs.quick }}
+        run: PATH="$PWD/packaging/build/ffmpeg/bin:$PATH" uv run pytest -m slow -q
+
+      - name: Check the packaged app
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          APP=packaging/dist/rea-desktop.app/Contents/MacOS/rea-desktop
+          WORK="$RUNNER_TEMP/thử nghiệm"   # Vietnamese name and a space on purpose
+          mkdir -p "$WORK"
+          "$APP" info
+          packaging/build/ffmpeg/bin/ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc=duration=4:size=320x240:rate=25 \
+            -f lavfi -i sine=frequency=440:duration=4 -shortest -c:v libx264 -pix_fmt yuv420p "$WORK/Video thử.mp4"
+          REA_DESKTOP_DATA_DIR="$WORK/data" "$APP" analyze "$WORK/Video thử.mp4" --json > "$WORK/result.json"
+          grep -q '"status": "done"' "$WORK/result.json"
+          hdiutil verify packaging/dist/rea-desktop-*-mac-arm64.dmg
+
+      # saved even when a check fails, so the next run skips the downloads and the ffmpeg build
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/Library/Caches/rea-desktop
+            packaging/build/ffmpeg
+          key: mac-${{ hashFiles('vendor/UPSTREAM.md', 'packaging/build_ffmpeg_mac.sh') }}-${{ github.run_id }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rea-desktop-mac
+          path: |
+            packaging/dist/rea-desktop-*-mac-arm64.dmg
+            packaging/build/pyinstaller.log
+          if-no-files-found: warn
+          retention-days: 30

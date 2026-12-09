@@ -39,8 +39,9 @@ CloseApplications=yes
 RestartApplications=no
 
 [Languages]
-Name: "vi"; MessagesFile: "Vietnamese.isl"
+; Windows in Vietnamese gets the Vietnamese installer, any other language English (the first entry)
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "vi"; MessagesFile: "Vietnamese.isl"
 
 [CustomMessages]
 vi.DesktopIcon=Tạo biểu tượng ngoài màn hình Desktop

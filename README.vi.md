@@ -85,8 +85,10 @@ uv run pytest -m e2e -q -p no:playwright   # Playwright điều khiển Chrome q
 
 - macOS: `bash scripts/build_mac.sh` → `packaging/dist/rea-desktop-<phiên bản>-mac-arm64.dmg`. ffmpeg được
   build từ mã nguồn chính thức (bản GPL có libx264), chi tiết ở `packaging/FFMPEG.md`.
-- Windows: GitHub Actions tự build (`.github/workflows/build-windows.yml`, chạy
-  `scripts/build_windows.ps1`); xem [docs/build-windows.md](docs/build-windows.md).
+- Windows: chạy `scripts/build_windows.ps1` trên máy Windows; xem [docs/build-windows.md](docs/build-windows.md).
+- GitHub Actions: `build-mac` và `build-windows` tự build và kiểm tra từng bộ cài (tab Actions → *Run
+  workflow*). Đẩy một tag phiên bản (`git tag v0.2.0 && git push origin v0.2.0`) sẽ chạy `release`: build cả
+  hai và tạo bản phát hành **nháp** kèm bộ cài và `SHA256SUMS`; người dùng chỉ thấy sau khi bấm *Publish release*.
 
 ## Cấu trúc
 

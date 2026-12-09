@@ -1,0 +1,62 @@
+# Push a version tag (git tag v0.2.0 && git push origin v0.2.0) to build both installers and create a
+# DRAFT GitHub release with them and their SHA256SUMS. Nothing reaches users until the owner opens the draft
+# on the Releases page and clicks "Publish release". Tags with a suffix (v0.2.0-rc.1) become pre-releases.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      quick: false
+
+  mac:
+    uses: ./.github/workflows/build-mac.yml
+    with:
+      quick: false
+
+  draft:
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the draft release
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tag matches the app version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
+          tag="${GITHUB_REF_NAME#v}"
+          case "$tag" in
+            "$version"|"$version"-*) echo "version $version, tag $GITHUB_REF_NAME" ;;
+            *) echo "::error::tag $GITHUB_REF_NAME does not match version $version in pyproject.toml"; exit 1 ;;
+          esac
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rea-desktop-*
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd dist
+          ls -l
+          sha256sum rea-desktop-setup-*-windows-x64.exe rea-desktop-*-mac-arm64.dmg | tee SHA256SUMS
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" \
+            dist/rea-desktop-setup-*-windows-x64.exe dist/rea-desktop-*-mac-arm64.dmg dist/SHA256SUMS \
+            --draft $pre --verify-tag --title "rea-desktop $GITHUB_REF_NAME" \
+            --notes-file packaging/RELEASE_NOTES.md --generate-notes
