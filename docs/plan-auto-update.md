@@ -10,7 +10,7 @@ Trạng thái: **đã duyệt hướng đi (09/12/2026)**, chưa viết code.
 
 ## Luồng
 
-1. **Phát hành.** Chủ dự án gắn tag `vX.Y.Z`. CI build bộ cài Mac (`.dmg`, máy `macos-14`) và Windows (`.exe`), tạo bản phát hành **nháp** kèm `SHA256SUMS` và chữ ký số `SHA256SUMS.sig`. Chủ dự án bấm **Publish** thì bản đó mới tới người dùng. Tag có `-rc` là bản thử, app bỏ qua.
+1. **Phát hành.** Chủ dự án gắn tag `vX.Y.Z`. CI build bộ cài Mac (`.dmg`, máy `macos-15`) và Windows (`.exe`), tạo bản phát hành **nháp** kèm `SHA256SUMS` và chữ ký số `SHA256SUMS.sig`. Chủ dự án bấm **Publish** thì bản đó mới tới người dùng. Tag có `-rc` là bản thử, app bỏ qua.
 2. **Kiểm tra.** Khi mở app và mỗi 24 giờ, app hỏi `api.github.com/repos/<owner>/rea-video-desktop/releases/latest`. Không gửi dữ liệu người dùng. Có công tắc tắt kiểm tra trong Cài đặt. Lỗi mạng thì im lặng thử lại lần sau.
 3. **Báo.** Thanh bên hiện "Có bản mới X.Y.Z". Màn hình Cập nhật hiện ghi chú phát hành (markdown, tắt HTML) và nút "Cập nhật".
 4. **Tải và kiểm tra.** Tải bộ cài đúng hệ điều hành vào thư mục cache của app, có thanh tiến độ. Kiểm tra chữ ký Ed25519 của `SHA256SUMS` bằng khoá công khai nhúng trong app, rồi kiểm tra SHA-256 của bộ cài. Sai thì xoá file, báo lỗi, không cài.

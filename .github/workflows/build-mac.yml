@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-14   # Apple silicon (arm64)
+    runs-on: macos-15   # Apple silicon (arm64); macos-14 was retired by GitHub
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5

@@ -23,7 +23,7 @@ App phải chạy trên **macOS 12+ chip Apple (M1 trở lên)** và **Windows 1
 ## Đóng gói
 
 - Backend đóng gói bằng PyInstaller chế độ **onedir** (khởi động nhanh hơn onefile, ít bị antivirus chặn hơn). Spec ở `packaging/backend.spec`.
-- Build trên đúng hệ điều hành đích (GitHub Actions: `macos-14` cho arm64, `windows-latest`). Không cross-compile.
+- Build trên đúng hệ điều hành đích (GitHub Actions: `macos-15` cho arm64; `macos-14` đã bị GitHub ngừng, `windows-latest`). Không cross-compile.
 - pywebview trên Windows cần đóng gói kèm `pythonnet` (`Python.Runtime.dll`); kiểm tra bản đóng gói mở được cửa sổ trên máy Windows sạch.
 - Gói OCR của lõi kéo theo `opencv-python` có GUI, xung đột với `opencv-python-headless`. Khi build phải gỡ bản GUI rồi cài lại bản headless, và có bước kiểm tra trong CI.
 - Model AI **không** nhét vào bộ cài; tải lần đầu chạy (xem `upstream-rea-video.md`).
