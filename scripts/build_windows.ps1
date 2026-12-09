@@ -189,7 +189,7 @@ Step "Packaged: analyze a video whose path has Vietnamese letters and spaces" {
     $dir = Join-Path $env:TEMP $vn
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $video = Join-Path $dir ("video " + $vn + ".mp4")
-    Copy-Item (Join-Path $Root "vendor\rea-video\docs\cases\videos\dual_role.mp4") $video
+    Copy-Item (Join-Path $Root "tests\fixtures\sample-ai-fashion.mp4") $video
     $out = (Run $Cli @("analyze", $video, "--json")) -join "`n"
     $job = $out.Substring($out.IndexOf("{")) | ConvertFrom-Json
     Log "status=$($job.status) shots=$($job.shot_count) made=$($job.made_summary | ConvertTo-Json -Compress)"

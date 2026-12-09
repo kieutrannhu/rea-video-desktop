@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import threading
 import time
+from pathlib import Path
 
 import psutil
 import pytest
@@ -16,7 +17,7 @@ from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import JobStatus
 from rea_desktop.core.paths import AppPaths, app_paths
 from rea_desktop.core.worker import Worker
-from tests.conftest import SAMPLE_VIDEOS
+from tests.conftest import SAMPLE_VIDEO
 
 pytestmark = pytest.mark.slow
 
@@ -28,9 +29,9 @@ def real_paths(tmp_paths: AppPaths) -> AppPaths:
     )
 
 
-def _analyze(paths: AppPaths, name: str) -> tuple[JobStore, str, float]:
+def _analyze(paths: AppPaths, video: Path) -> tuple[JobStore, str, float]:
     store = JobStore(paths)
-    job, _ = store.create(SAMPLE_VIDEOS / name)
+    job, _ = store.create(video)
     t0 = time.monotonic()
     final = Worker(paths, poll_s=0.5).run_once()
     assert final is not None
@@ -38,7 +39,7 @@ def _analyze(paths: AppPaths, name: str) -> tuple[JobStore, str, float]:
 
 
 def test_short_video_end_to_end(real_paths: AppPaths) -> None:
-    store, job_id, seconds = _analyze(real_paths, "dual_role.mp4")
+    store, job_id, seconds = _analyze(real_paths, SAMPLE_VIDEO)
     job = store.get(job_id)
     out = store.job_dir(job_id)
     log = (out / "analysis.log").read_text(encoding="utf-8") if (out / "analysis.log").exists() else ""
@@ -47,21 +48,21 @@ def test_short_video_end_to_end(real_paths: AppPaths) -> None:
     assert job.progress == 1 and job.made_summary
     for f in ("VIDEO.md", "report.html", "breakdown.json", "job.json"):
         assert (out / f).is_file(), f
-    print(f"\n19 s video: {job.shot_count} shots in {seconds:.0f} s")
+    print(f"\n17 s video: {job.shot_count} shots in {seconds:.0f} s")
 
 
-def test_many_shots_video_needs_the_frame_patch(real_paths: AppPaths) -> None:
-    store, job_id, seconds = _analyze(real_paths, "unboxing.mp4")
+def test_many_shots_video_needs_the_frame_patch(real_paths: AppPaths, many_shots_video: Path) -> None:
+    store, job_id, seconds = _analyze(real_paths, many_shots_video)
     job = store.get(job_id)
     log = (store.job_dir(job_id) / "analysis.log").read_text(encoding="utf-8")
     assert job.status is JobStatus.DONE, f"{job.error_code}: {job.error_message}\n{log[-2000:]}"
     assert job.shot_count and job.shot_count > 50
-    print(f"\n72 s video: {job.shot_count} shots in {seconds:.0f} s")
+    print(f"\n60 s video: {job.shot_count} shots in {seconds:.0f} s")
 
 
-def test_cancel_real_analysis(real_paths: AppPaths) -> None:
+def test_cancel_real_analysis(real_paths: AppPaths, many_shots_video: Path) -> None:
     store = JobStore(real_paths)
-    job, _ = store.create(SAMPLE_VIDEOS / "unboxing.mp4")
+    job, _ = store.create(many_shots_video)
     t = threading.Thread(target=lambda: Worker(real_paths, poll_s=0.5).run_once())
     t.start()
     deadline = time.monotonic() + 180

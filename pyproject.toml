@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Desktop app and MCP server for reverse-engineering how a video was made, built on rea-video."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-license = { text = "Proprietary" }
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = [
   "rea-video[ocr,asr]",          # analysis core, vendored at vendor/rea-video (Apache-2.0)
   "fastapi>=0.115",              # local web UI + API (docs/02-architecture.md)

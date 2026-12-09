@@ -19,7 +19,7 @@ from mcp.client.stdio import stdio_client
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.paths import AppPaths, app_paths
 from rea_desktop.core.results import load_result
-from tests.conftest import SAMPLE_VIDEOS
+from tests.conftest import SAMPLE_VIDEO
 
 pytestmark = pytest.mark.slow
 
@@ -48,7 +48,7 @@ async def _flow(data_dir: Path) -> dict[str, Any]:
         def j(res: Any) -> Any:
             return json.loads(res.content[0].text)
 
-        job = j(await call("analyze_video", path=str(SAMPLE_VIDEOS / "dual_role.mp4")))
+        job = j(await call("analyze_video", path=str(SAMPLE_VIDEO)))
         report["created"] = job["created"]
         for _ in range(10):  # up to ~9 minutes
             job = j(await call("wait_job", job_id=job["job_id"], timeout_s=55))

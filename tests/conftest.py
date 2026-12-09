@@ -13,7 +13,31 @@ from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.paths import AppPaths
 
 REPO = Path(__file__).resolve().parents[1]
-SAMPLE_VIDEOS = REPO / "vendor" / "rea-video" / "docs" / "cases" / "videos"
+# 16.9 s, 9 shots; source in tests/fixtures/README.md
+SAMPLE_VIDEO = REPO / "tests" / "fixtures" / "sample-ai-fashion.mp4"
+
+
+@pytest.fixture(scope="session")
+def many_shots_video(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """60 one-second shots made with ffmpeg: more frames than one ffmpeg call can extract (vendor/PATCHES.md #2)."""
+    import shutil
+    import subprocess
+
+    from rea_desktop.core.proc import ffmpeg_dir, no_window_flags
+
+    out = tmp_path_factory.mktemp("nhiều cảnh") / "60 cảnh.mp4"
+    # a new hue, rotation and box position every second: the core cuts there
+    filters = (
+        r"hue=H=floor(t)*2.4:s=1+mod(floor(t)\,3),rotate=PI*mod(floor(t)\,2):ow=640:oh=360,"
+        r"drawbox=x=mod(floor(t)*97\,560):y=mod(floor(t)*53\,280):w=80:h=80:color=white@1:t=fill"
+    )
+    ffmpeg = shutil.which("ffmpeg", path=str(ffmpeg_dir()))
+    assert ffmpeg, "ffmpeg not found"
+    cmd = [str(ffmpeg), "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=60"]
+    cmd += ["-f", "lavfi", "-i", "sine=frequency=330:duration=60", "-vf", filters]
+    cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "28", "-c:a", "aac", "-shortest", str(out)]
+    subprocess.run(cmd, check=True, timeout=300, creationflags=no_window_flags())
+    return out
 
 
 @pytest.fixture(autouse=True)

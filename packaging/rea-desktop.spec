@@ -51,6 +51,7 @@ if IS_WIN:
 else:
     datas += [(str(ROOT / "packaging" / "FFMPEG.md"), "ffmpeg")]
 # the core's own license files travel with the app (Apache-2.0 requires it)
+datas += [(str(ROOT / "LICENSE"), "licenses/rea-desktop"), (str(ROOT / "NOTICE"), "licenses/rea-desktop")]
 datas += [(str(ROOT / "vendor" / "rea-video" / "LICENSE"), "licenses/rea-video"),
           (str(ROOT / "vendor" / "rea-video" / "NOTICE"), "licenses/rea-video")]
 
