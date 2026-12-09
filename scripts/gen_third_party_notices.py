@@ -44,6 +44,15 @@ Mã nguồn ffmpeg: https://ffmpeg.org/download.html. Bản build cụ thể (ph
 | UVR-MDX-NET-Inst_HQ_3.onnx | Tách nhạc / giọng | Chưa rõ (bộ model của Ultimate Vocal Remover) | **Chưa** – kiểm tra trước khi phát hành ra ngoài công ty |
 | bandit-v2-multi.onnx | Tách hiệu ứng âm thanh | Chưa rõ (tải từ một repo bên thứ ba do lõi chọn) | **Chưa** – kiểm tra trước khi phát hành ra ngoài công ty |
 
+## Thành phần giao diện và bộ cài
+
+| Thành phần | Dùng để | Giấy phép |
+|---|---|---|
+| htmx 2.0.4 (`web/static/htmx.min.js`) | Cập nhật trang không tải lại | 0BSD |
+| Inno Setup 6.7 | Tạo bộ cài Windows (chỉ lúc build, không nằm trong app) | Inno Setup License (cho dùng tự do) |
+| `Vietnamese.isl` (bản dịch của Inno Setup) | Chữ tiếng Việt trong trình cài đặt Windows | Theo giấy phép của Inno Setup |
+| Microsoft Edge WebView2 Runtime (trình tải `MicrosoftEdgeWebview2Setup.exe`) | Hiển thị cửa sổ app trên Windows; bộ cài chỉ chạy trình tải của Microsoft khi máy chưa có | Điều khoản của Microsoft (được phép phân phối lại trình tải) |
+
 ## Thư viện Python
 
 | Gói | Phiên bản | Giấy phép (theo metadata của gói) |

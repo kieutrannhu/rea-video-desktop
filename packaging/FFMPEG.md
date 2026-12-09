@@ -13,10 +13,10 @@ Tạo bởi `packaging/build_ffmpeg_mac.sh` (không sửa tay).
 Cấu hình ffmpeg:
 
 ```
---prefix=/Users/nhukt/Codes/rea-desktop/packaging/build/ffmpeg
+--prefix=<repo>/packaging/build/ffmpeg
 --pkg-config-flags=--static
---extra-cflags='-I/Users/nhukt/Codes/rea-desktop/packaging/build/ffmpeg/include -mmacosx-version-min=12.0'
---extra-ldflags='-L/Users/nhukt/Codes/rea-desktop/packaging/build/ffmpeg/lib -mmacosx-version-min=12.0'
+--extra-cflags='-I<repo>/packaging/build/ffmpeg/include -mmacosx-version-min=12.0'
+--extra-ldflags='-L<repo>/packaging/build/ffmpeg/lib -mmacosx-version-min=12.0'
 --extra-libs=-liconv
 --enable-gpl
 --enable-libx264

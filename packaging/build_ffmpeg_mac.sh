@@ -87,7 +87,7 @@ Tạo bởi \`packaging/build_ffmpeg_mac.sh\` (không sửa tay).
 Cấu hình ffmpeg:
 
 \`\`\`
-$("$PREFIX/bin/ffmpeg" -hide_banner -buildconf | sed 's/^ *//' | grep -- '^--')
+$("$PREFIX/bin/ffmpeg" -hide_banner -buildconf | sed 's/^ *//' | grep -- '^--' | sed "s|$(dirname "$HERE")/|<repo>/|g")
 \`\`\`
 EOF
 echo "OK -> $PREFIX/bin (details in packaging/FFMPEG.md)"

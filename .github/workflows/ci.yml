@@ -1,9 +1,13 @@
-# Runs only once the repo is pushed to GitHub (not yet: the project is local-only for now).
+# Lint, type check and fast tests on both operating systems.
 name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   check:

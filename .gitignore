@@ -8,10 +8,20 @@ __pycache__/
 build/
 dist/
 
-# Node / Tauri
-node_modules/
-app/dist/
-app/src-tauri/target/
+# Bộ cài và file build
+*.dmg
+*.exe
+*.msi
+packaging/dist/
+packaging/build/
+packaging/cache/
+
+# Test, trình soạn code
+test-results/
+.coverage
+htmlcov/
+.vscode/
+.idea/
 
 # Kết quả phân tích, model, video lớn
 out/
