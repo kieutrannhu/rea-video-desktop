@@ -49,7 +49,7 @@ rea-desktop là app chạy trên máy, nhận một video và cho ra:
 
 ### Ngôn ngữ
 
-- Giao diện: **tiếng Việt**.
+- Giao diện: **tiếng Anh và tiếng Việt**, chọn trong Cài đặt; mặc định tiếng Anh (quyết định của chủ dự án, 09/12/2026). Cổng MCP luôn trả lời AI bằng tiếng Anh.
 - Báo cáo của lõi: **tiếng Anh** (dùng sẵn của rea-video). Khi cần, Claude tóm tắt tiếng Việt qua MCP.
 - Prompt: tiếng Anh (các model tạo video hiểu tốt nhất).
 

@@ -45,6 +45,11 @@
 <section class="card section">
   <h2 class="first">{{ t.general_title }}</h2>
   <form hx-post="/settings/general" hx-target="#dialog" class="row bottom">
+    <label class="f">{{ t.general_language }}
+      <select name="ui_language">
+        <option value="en"{% if s.ui_language == "en" %} selected{% endif %}>English</option>
+        <option value="vi"{% if s.ui_language == "vi" %} selected{% endif %}>Tiếng Việt</option>
+      </select></label>
     <label class="f">{{ t.general_max_jobs }}
       <select name="max_concurrent_jobs">
         <option value="1"{% if s.max_concurrent_jobs == 1 %} selected{% endif %}>{{ t.general_max_jobs_1 }}</option>

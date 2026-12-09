@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from rea_desktop.core.errors import FfmpegMissingError
+from rea_desktop.core.i18n import t
 
 IS_WINDOWS = sys.platform == "win32"
 _EXE = ".exe" if IS_WINDOWS else ""
@@ -34,11 +35,11 @@ def ffmpeg_dir() -> Path:
         d = p if p.is_dir() else p.parent
         if (d / f"ffmpeg{_EXE}").is_file() and (d / f"ffprobe{_EXE}").is_file():
             return d
-        raise FfmpegMissingError(f"REA_DESKTOP_FFMPEG trỏ tới {env} nhưng không thấy ffmpeg và ffprobe ở đó.")
+        raise FfmpegMissingError(t("e_ffmpeg_env", path=env))
     ff, fp = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if ff and fp:
         return Path(ff).parent
-    raise FfmpegMissingError("Không tìm thấy ffmpeg. Cài ffmpeg (Mac: brew install ffmpeg) rồi mở lại app.")
+    raise FfmpegMissingError(t("e_ffmpeg_missing"))
 
 
 def put_ffmpeg_first_on_path(env: dict[str, str] | None = None) -> dict[str, str]:

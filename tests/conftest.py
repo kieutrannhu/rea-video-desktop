@@ -8,6 +8,7 @@ import keyring.backend
 import keyring.errors
 import pytest
 
+from rea_desktop.core.i18n import using_lang
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.paths import AppPaths
 
@@ -15,11 +16,22 @@ REPO = Path(__file__).resolve().parents[1]
 SAMPLE_VIDEOS = REPO / "vendor" / "rea-video" / "docs" / "cases" / "videos"
 
 
+@pytest.fixture(autouse=True)
+def vietnamese_ui() -> Iterator[None]:
+    """Most tests check the Vietnamese texts; English has its own tests (tests/web/test_english.py)."""
+    with using_lang("vi"):
+        yield
+
+
 @pytest.fixture
 def tmp_paths(tmp_path: Path) -> AppPaths:
     # A Vietnamese name with spaces on purpose (rules: cross-platform.md / testing.md).
     root = tmp_path / "Dữ liệu thử nghiệm"
-    return AppPaths(data=root / "data", cache=root / "cache", config=root / "config", logs=root / "logs")
+    paths = AppPaths(data=root / "data", cache=root / "cache", config=root / "config", logs=root / "logs")
+    # the window follows settings.json: Vietnamese here, like the tests expect (the app default is English)
+    paths.settings_file.parent.mkdir(parents=True, exist_ok=True)
+    paths.settings_file.write_text('{"ui_language": "vi"}', encoding="utf-8")
+    return paths
 
 
 @pytest.fixture

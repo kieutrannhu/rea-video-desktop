@@ -1,79 +1,109 @@
+**English** · [Tiếng Việt](README.vi.md)
+
 # rea-desktop
 
-App desktop (Mac chip Apple + Windows) phân tích ngược video: từng cảnh được quay thật, tạo bằng AI, 3D, dựng bằng code hay quay màn hình; prompt tái tạo từng cảnh; tách giọng / nhạc / hiệu ứng và phụ đề; kế hoạch làm lại. Có cổng **MCP** để Claude / Codex tự phân tích và viết prompt.
+A desktop app for macOS (Apple silicon) and Windows that reverse-engineers how a video was made. Drop in a
+video and rea-desktop tells you, shot by shot, whether it is live action, AI-generated, 3D, a code render or a
+screen capture. It writes a prompt to recreate each shot, separates voice / music / sound effects, extracts
+subtitles, and suggests a remake plan.
 
-Lõi phân tích: [rea-video](https://github.com/JuneYaooo/rea-video) (Apache-2.0), nằm ở `vendor/rea-video`, cố định phiên bản.
+It also works as an **MCP server**, so Claude (Desktop or Code) and Codex can analyze videos, look at each
+shot and write the prompts for you.
 
-> Trạng thái: đang phát triển. Xem tiến độ ở [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+The analysis engine is the open-source [rea-video](https://github.com/JuneYaooo/rea-video) (Apache-2.0),
+pinned in `vendor/rea-video`.
 
-## Cần có
+![Analyze screen](docs/images/analyze-en.png)
 
-- macOS 12+ chip Apple, hoặc Windows 10/11 x64
-- [uv](https://docs.astral.sh/uv/) (tự cài Python 3.12 nếu máy chưa có)
-- ffmpeg trong PATH (khi phát triển; bản cài sẵn sẽ đóng kèm)
-  - Mac: `brew install ffmpeg`
-  - Windows: `winget install Gyan.FFmpeg`
+## Privacy
 
-## Chạy khi phát triển
+Everything runs on your computer. Videos, frames and audio never leave it, unless you turn on the optional
+VLM in Settings and enter your own API key: then frames and short clips of the videos you analyze with VLM are
+sent to that service. The only other network use is the one-time download of the analysis models (about
+450 MB, from github.com and modelscope.cn, checked with SHA-256). No telemetry.
+
+## Install
+
+> Installers will be published on the [Releases page](https://github.com/kieutrannhu/rea-desktop/releases).
+
+| | |
+|---|---|
+| macOS 12+ on Apple silicon (M1 or newer) | `rea-desktop-<version>-mac-arm64.dmg`: drag the app into Applications |
+| Windows 10 / 11 (64-bit) | `rea-desktop-setup-<version>-windows-x64.exe`: no administrator rights needed |
+
+The installers are **not code-signed yet**, so the first launch shows a warning:
+
+- **macOS:** open the app once, click *Done*, then go to *System Settings → Privacy & Security* and click
+  *Open Anyway*.
+- **Windows:** on "Windows protected your PC", click *More info → Run anyway*.
+
+On first start the app downloads its analysis models (about 450 MB, once). After that it works offline.
+The app is in English by default; switch to Vietnamese in *Settings → Language*.
+
+## Use it with Claude or Codex (MCP)
+
+Open **Connect AI** in the app and click **Connect** for Claude Desktop, Claude Code or Codex. The app adds
+only its own `rea-desktop` entry, keeps a backup of the old config file and leaves your other MCP servers
+alone. Restart the AI app, then ask, for example:
+
+> Use rea-desktop to analyze the video ~/Downloads/my-video.mp4, then look at each shot and write a prompt for every shot.
+
+Claude analyzes the video, looks at the key frames of each shot and sends back its judgment and prompts; the
+Result screen of the app shows them right away. Analyses also run while the app window is closed.
+
+![Connect AI screen](docs/images/connect-en.png)
+
+## Build from source
+
+Requirements: [uv](https://docs.astral.sh/uv/) (installs Python 3.12 if needed) and, for development,
+ffmpeg on the PATH (`brew install ffmpeg` / `winget install Gyan.FFmpeg`). The installers bundle their own
+ffmpeg.
 
 ```bash
-uv sync                     # cài môi trường (lần đầu tải khá nhiều thư viện)
-uv run rea-desktop          # mở cửa sổ app
-uv run rea-desktop info     # xem phiên bản và thư mục dữ liệu
-uv run rea-desktop analyze ~/Downloads/video.mp4   # phân tích trong Terminal (Ctrl+C để huỷ)
-uv run rea-desktop mcp      # chạy cổng MCP qua stdio (cho Claude / Codex)
+uv sync                     # set up the environment
+uv run rea-desktop          # open the app window
+uv run rea-desktop info     # versions and data folders
+uv run rea-desktop analyze ~/Downloads/video.mp4   # analyze in the terminal (Ctrl+C cancels)
+uv run rea-desktop mcp      # MCP server over stdio (for Claude / Codex)
 ```
 
-Tuỳ chọn của `analyze`: `--force` (phân tích lại video đã có kết quả), `--vlm` (dùng VLM theo biến `REA_VLM_*`, gửi khung hình ra ngoài và tính phí), `--json` (in kết quả dạng JSON). Mã thoát: 0 xong, 1 lỗi, 2 sai tham số, 130 đã huỷ.
+`analyze` options: `--force` (analyze again a video that already has a result), `--vlm` (use the VLM set in
+the `REA_VLM_*` variables: sends frames out and is billed), `--json`. Exit codes: 0 done, 1 failed, 2 bad
+arguments, 130 cancelled. Set `REA_DESKTOP_DATA_DIR` to try things without touching your real history.
 
-Muốn thử mà không đụng lịch sử thật: đặt `REA_DESKTOP_DATA_DIR` sang một thư mục khác.
-
-## Kết nối Claude / Codex (MCP)
-
-Mở app → mục **Kết nối AI**: bấm "Thêm vào Claude Desktop" (app sao lưu file cấu hình cũ và giữ nguyên các mục khác), hoặc sao chép lệnh cho Claude Code / đoạn cấu hình cho Codex. Sau đó nói với Claude, ví dụ:
-
-> Dùng rea-desktop phân tích video ~/Downloads/ten-video.mp4, rồi xem từng cảnh và viết prompt cho từng cảnh.
-
-Claude sẽ tự phân tích, xem ảnh từng cảnh và gửi lại đánh giá + prompt; màn hình Kết quả trong app hiện prompt ngay. Phân tích chạy được cả khi cửa sổ app đang đóng.
-
-## Kiểm tra code
+### Checks
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
-uv run pytest -q            # test nhanh (mặc định bỏ qua test chậm và test giao diện)
-uv run pytest -m slow -q    # chạy lõi thật trên video mẫu, gồm cả luồng MCP qua stdio (~9 phút)
-uv run pytest -m e2e -q -p no:playwright   # Playwright điều khiển Chrome qua mọi màn hình, sáng + tối (~30 giây)
+uv run pytest -q                           # fast tests
+uv run pytest -m slow -q                   # runs the real core on sample videos, incl. MCP over stdio (~9 min)
+uv run pytest -m e2e -q -p no:playwright   # Playwright drives Chrome through every screen, light + dark
 ```
 
-## Đóng gói bản Mac (chip Apple)
+### Installers
 
-```bash
-bash scripts/build_mac.sh   # lần đầu tự build ffmpeg (~10 phút), sau đó ~1 phút
+- macOS: `bash scripts/build_mac.sh` → `packaging/dist/rea-desktop-<version>-mac-arm64.dmg`. ffmpeg is built
+  from the official sources (GPL build with libx264); details in `packaging/FFMPEG.md`.
+- Windows: built by GitHub Actions (`.github/workflows/build-windows.yml`, running
+  `scripts/build_windows.ps1`); see [docs/build-windows.md](docs/build-windows.md).
+
+## Project layout
+
 ```
-
-Ra `packaging/dist/rea-desktop.app` và `packaging/dist/rea-desktop-<phiên bản>-mac-arm64.dmg`. ffmpeg được build từ mã nguồn chính thức (bản GPL có libx264), chi tiết ở `packaging/FFMPEG.md`. Bản cài **chưa ký Developer ID**: cách mở lần đầu ở `packaging/MO_LAN_DAU.txt` (cũng có trong file .dmg).
-
-## Cấu trúc
-
-```
-backend/rea_desktop/   code của app (adapters, core, web, mcp, desktop.py, cli.py)
-vendor/rea-video/      lõi phân tích (không sửa; xem vendor/UPSTREAM.md, vendor/PATCHES.md)
+backend/rea_desktop/   the app (adapters, core, web, mcp, desktop.py, cli.py)
+  web/i18n/            all UI text: en.json and vi.json
+vendor/rea-video/      analysis core (never edited; see vendor/UPSTREAM.md, vendor/PATCHES.md)
+packaging/             PyInstaller spec, installers, ffmpeg notes
 tests/                 pytest
-docs/                  yêu cầu, kiến trúc, dữ liệu, giao diện, trạng thái dự án
-.claude/               quy tắc cho Claude Code
+docs/                  requirements, architecture, data, UX, project status (in Vietnamese)
 ```
 
-## Tài liệu
+## License
 
-| Tài liệu | Nội dung |
-|---|---|
-| [docs/01-prd.md](docs/01-prd.md) | Yêu cầu sản phẩm, MVP, tiêu chí nghiệm thu |
-| [docs/02-architecture.md](docs/02-architecture.md) | Kiến trúc, công nghệ, số đo hiệu năng, lỗi đã biết của lõi |
-| [docs/03-data.md](docs/03-data.md) | Dữ liệu: SQLite, thư mục job, cài đặt, nâng cấp, xoá |
-| [docs/04-ux.md](docs/04-ux.md) | Màn hình, luồng thao tác; bản phác thảo ở `docs/mockup/index.html` |
+The license of rea-desktop itself has not been chosen yet. Third-party components:
 
-## Giấy phép bên thứ ba
-
-- rea-video: Apache-2.0 (`vendor/rea-video/LICENSE`, `vendor/rea-video/NOTICE`)
-- Danh sách đầy đủ (ffmpeg, model AI, thư viện Python): `backend/rea_desktop/licenses/THIRD_PARTY_NOTICES.md` (tạo lại bằng `uv run python scripts/gen_third_party_notices.py`), cũng xem được trong app ở Cài đặt → Giới thiệu.
+- rea-video: Apache-2.0 (`vendor/rea-video/LICENSE`, `vendor/rea-video/NOTICE`).
+- ffmpeg (bundled in the installers): GPL; AI models and Python packages: see
+  [THIRD_PARTY_NOTICES.md](backend/rea_desktop/licenses/THIRD_PARTY_NOTICES.md), also shown in the app under
+  *Settings → About*.

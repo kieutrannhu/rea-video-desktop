@@ -21,6 +21,7 @@ from rea_desktop.adapters.rea import read_summary
 from rea_desktop.adapters.review import apply_review, build_review, known_labels
 from rea_desktop.core.errors import InvalidJobStateError, ReaDesktopError
 from rea_desktop.core.fileio import write_text_atomic
+from rea_desktop.core.i18n import t
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import AnalysisSummary, JobStatus
 
@@ -56,16 +57,14 @@ def parse_shot_range(spec: str | None, total: int) -> list[int]:
             else:
                 picked.add(int(part))
         except ValueError as exc:
-            raise ReviewError(f"Không hiểu dải cảnh '{spec}'. Ví dụ đúng: '1-10' hoặc '3,5,8'.") from exc
+            raise ReviewError(t("e_bad_range", spec=spec)) from exc
     return sorted(n for n in picked if 1 <= n <= total)
 
 
 def _done_job_dir(store: JobStore, job_id: str) -> Path:
     job = store.get(job_id)
     if job.status is not JobStatus.DONE:
-        raise InvalidJobStateError(
-            f"Job chưa phân tích xong (trạng thái: {job.status.value}). Hãy chờ job xong."
-        )
+        raise InvalidJobStateError(t("e_job_not_done", status=job.status.value))
     return store.job_dir(job_id)
 
 
@@ -133,47 +132,37 @@ def review_tasks(
 
 def _validate(answers: Any, template: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(answers, dict):
-        raise ReviewError('answers phải là một object JSON, ví dụ {"shots": [{"id": "shot_001", ...}]}.')
+        raise ReviewError(t("e_answers_object"))
     unknown_keys = set(answers) - {"shots", *TOP_LEVEL_KEYS, "by"}
     if unknown_keys:
-        raise ReviewError(
-            f"Trường không hợp lệ: {sorted(unknown_keys)}. Chỉ dùng: shots, {', '.join(TOP_LEVEL_KEYS)}."
-        )
+        raise ReviewError(t("e_answers_keys", bad=sorted(unknown_keys), allowed=", ".join(TOP_LEVEL_KEYS)))
     shots = answers.get("shots") or []
     if not isinstance(shots, list) or not all(isinstance(s, dict) for s in shots):
-        raise ReviewError("answers.shots phải là một danh sách object.")
+        raise ReviewError(t("e_answers_shots_list"))
     known = {a.get("id") for a in template.get("shots") or []}
     labels = known_labels()
     bad = [s.get("id") for s in shots if not isinstance(s.get("id"), str) or s.get("id") not in known]
     if bad:
-        raise ReviewError(
-            f"Không có cảnh nào mang id {bad}. Dùng id trong answer_template (ví dụ 'shot_001')."
-        )
+        raise ReviewError(t("e_answers_ids", bad=bad))
     for s in shots:
         rep = s.get("replication")
         if rep is not None and not isinstance(rep, dict):
-            raise ReviewError(f"{s.get('id')}: replication phải là object.")
+            raise ReviewError(t("e_replication_object", id=s.get("id")))
         if isinstance(rep, dict) and not all(isinstance(v, str) for v in rep.values()):
-            raise ReviewError(f"{s.get('id')}: các prompt trong replication phải là chuỗi.")
+            raise ReviewError(t("e_replication_strings", id=s.get("id")))
         probs = s.get("label_probs")
         if not isinstance(probs, dict) or not probs:
-            raise ReviewError(
-                f"{s.get('id')}: thiếu label_probs. Mỗi cảnh trả lời cần đánh giá của bạn về cách làm cảnh "
-                f'(ví dụ {{"live_action": 0.8, "ai_video": 0.2}}); lõi bỏ qua câu trả lời không có nó. '
-                f"Nhãn hợp lệ: {', '.join(labels)}."
-            )
+            raise ReviewError(t("e_label_probs_missing", id=s.get("id"), labels=", ".join(labels)))
         bad_labels = [k for k in probs if k not in labels]
         if bad_labels:
-            raise ReviewError(
-                f"{s.get('id')}: nhãn không hợp lệ {bad_labels}. Nhãn hợp lệ: {', '.join(labels)}."
-            )
+            raise ReviewError(t("e_bad_labels", id=s.get("id"), bad=bad_labels, labels=", ".join(labels)))
         values = list(probs.values())
         if (
             not all(isinstance(v, int | float) and not isinstance(v, bool) for v in values)
             or not all(math.isfinite(v) and v >= 0 for v in values)
             or not 0 < sum(values) < math.inf
         ):
-            raise ReviewError(f"{s.get('id')}: label_probs phải là các số không âm, tổng lớn hơn 0.")
+            raise ReviewError(t("e_label_probs_numbers", id=s.get("id")))
     return answers
 
 
@@ -186,7 +175,7 @@ def _review_lock(out: Path) -> Iterator[None]:
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError as exc:
-        raise ReviewBusyError("Đang có một lượt soát khác ghi vào video này. Thử lại sau ít giây.") from exc
+        raise ReviewBusyError(t("e_review_busy")) from exc
     os.close(fd)
     try:
         yield

@@ -10,6 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 from rea_desktop.core.errors import InvalidJobStateError, ReaDesktopError
+from rea_desktop.core.i18n import t
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import JobStatus
 from rea_desktop.core.results import load_result
@@ -27,7 +28,7 @@ class SectionNotFoundError(ReaDesktopError):
 def _done_dir(store: JobStore, job_id: str) -> Path:
     job = store.get(job_id)
     if job.status is not JobStatus.DONE:
-        raise InvalidJobStateError(f"Job chưa phân tích xong (trạng thái: {job.status.value}).")
+        raise InvalidJobStateError(t("e_job_not_done", status=job.status.value))
     return store.job_dir(job_id)
 
 
@@ -45,14 +46,14 @@ def available_sections(store: JobStore, job_id: str) -> list[str]:
 def overview(store: JobStore, job_id: str) -> str:
     path = _done_dir(store, job_id) / "VIDEO.md"
     if not path.is_file():
-        raise SectionNotFoundError("Không có VIDEO.md cho video này.")
+        raise SectionNotFoundError(t("e_no_video_md"))
     return _clip(path.read_text(encoding="utf-8"), "VIDEO.md")
 
 
 def section(store: JobStore, job_id: str, name: str) -> str:
     names = available_sections(store, job_id)
     if not _SECTION_NAME.match(name) or name not in names:
-        raise SectionNotFoundError(f"Không có phần '{name}'. Các phần có: {', '.join(names)}.")
+        raise SectionNotFoundError(t("e_no_section", name=name, names=", ".join(names)))
     path = store.job_dir(job_id) / "video" / f"{name}.md"
     return _clip(path.read_text(encoding="utf-8"), f"video/{name}.md")
 
@@ -72,7 +73,7 @@ def shot_detail(store: JobStore, job_id: str, shot: int) -> tuple[str, bytes | N
     shots = load_result(out).shots
     match = next((s for s in shots if s.index == shot), None)
     if match is None:
-        raise SectionNotFoundError(f"Không có cảnh {shot}. Video này có {len(shots)} cảnh (1–{len(shots)}).")
+        raise SectionNotFoundError(t("e_no_shot", shot=shot, total=len(shots)))
     text_path = out / "video" / "shots" / f"{shot:02d}.md"
     text = text_path.read_text(encoding="utf-8") if text_path.is_file() else ""
     image_rel = match.sheet or match.thumb

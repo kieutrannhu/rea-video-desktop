@@ -13,7 +13,7 @@
 {% endif %}
 {% elif job.status.value == "failed" %}
 <div class="note err" role="alert">
-  <b>{{ t.failed_title }}</b><br>{{ job.error_message or job.error_code }}
+  <b>{{ t.failed_title }}</b><br>{{ job_error_text(job.error_code, job.error_message) }}
   <details><summary class="small">{{ t.tech_details }}</summary>
     <pre>{{ t.error_code_label }}: {{ job.error_code }}
 {{ t.cli_log }}: analysis.log</pre>

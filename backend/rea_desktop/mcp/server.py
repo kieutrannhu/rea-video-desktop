@@ -25,7 +25,7 @@ from rea_desktop.core import review as review_core
 from rea_desktop.core import sections, vlm
 from rea_desktop.core.connect import touch_last_seen
 from rea_desktop.core.errors import ReaDesktopError
-from rea_desktop.core.i18n import stage_label
+from rea_desktop.core.i18n import job_error_text, stage_label, using_lang
 from rea_desktop.core.info import app_info
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import Job, JobOptions, JobStatus
@@ -73,7 +73,8 @@ def build_server(paths_factory: Callable[[], AppPaths] = app_paths) -> MCPServer
         def wrapped(*args: Any, **kwargs: Any) -> Any:
             touch_last_seen(paths_factory().data)
             try:
-                return fn(*args, **kwargs)
+                with using_lang("en"):  # AI clients read English best; they answer the user in their language
+                    return fn(*args, **kwargs)
             except ReaDesktopError as exc:
                 raise ToolError(f"{exc.message} [{exc.code}]") from exc
 
@@ -189,7 +190,7 @@ def _job_brief(job: Job) -> dict[str, Any]:
         "video": job.video_name,
         "status": job.status.value,
         "progress": round(job.progress, 2),
-        "stage": stage_label(job.stage, "vi") if job.status.value == "running" else None,
+        "stage": stage_label(job.stage, "en") if job.status.value == "running" else None,
         "created_at": job.created_at,
     }
     if job.status.value == "done":
@@ -201,7 +202,7 @@ def _job_brief(job: Job) -> dict[str, Any]:
             reviewed_by=job.reviewed_by,
         )
     if job.status.value == "failed":
-        brief.update(error_code=job.error_code, error=job.error_message)
+        brief.update(error_code=job.error_code, error=job_error_text(job.error_code, job.error_message, "en"))
     return brief
 
 

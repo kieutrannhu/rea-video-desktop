@@ -36,7 +36,7 @@ def test_optional_failure_only_warns(tmp_paths: AppPaths) -> None:
     s.wait(10)
     snap = s.snapshot()
     speakers = next(i for i in snap.items if i.key == "speakers")
-    assert speakers.status == "warning" and "mã kiểm tra" in speakers.message
+    assert speakers.status == "warning" and speakers.message == "e_download_checksum"
     assert snap.ready and not s.needs_setup()  # optional models never block the app
 
 
@@ -48,7 +48,7 @@ def test_required_failure_blocks_and_retry_recovers(
     s.wait(10)
     snap = s.snapshot()
     effects = next(i for i in snap.items if i.key == "effects")
-    assert effects.status == "failed" and "kết nối mạng" in effects.message
+    assert effects.status == "failed" and effects.message == "e_download_network"
     assert not snap.ready and snap.failed_required
     # other items still downloaded: one failure does not stop the rest
     assert next(i for i in snap.items if i.key == "speech").status == "done"

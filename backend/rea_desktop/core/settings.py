@@ -38,7 +38,7 @@ class Settings(BaseModel):
     max_concurrent_jobs: int = Field(default=1, ge=1, le=2)
     default_lang: Literal["en", "zh"] = "en"
     vlm: VlmSettings = Field(default_factory=VlmSettings)
-    ui_language: Literal["vi"] = "vi"
+    ui_language: Literal["en", "vi"] = "en"
     ui: UiSettings = Field(default_factory=UiSettings)
 
 

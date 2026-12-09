@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
@@ -23,7 +23,18 @@ from markdown_it.common.utils import escapeHtml as escape_html
 
 from rea_desktop.core import connect, vlm
 from rea_desktop.core.errors import InvalidJobStateError, JobNotFoundError, ReaDesktopError
-from rea_desktop.core.i18n import local_time, made_label, stage_label, strings, t
+from rea_desktop.core.i18n import (
+    LANGS,
+    as_lang,
+    current_lang,
+    job_error_text,
+    local_time,
+    made_label,
+    set_lang,
+    stage_label,
+    strings,
+    t,
+)
 from rea_desktop.core.info import app_info, notices_text
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import Job, JobOptions, JobStatus
@@ -120,7 +131,11 @@ def hx_redirect(request: Request, url: str) -> Response:
 
 
 def build_router(ctx: WebContext) -> APIRouter:
-    router = APIRouter()
+    async def use_settings_language() -> None:
+        # async on purpose: it runs in the request's own task, so the language reaches the handler
+        set_lang(ctx.settings().ui_language)
+
+    router = APIRouter(dependencies=[Depends(use_settings_language)])
     templates = Jinja2Templates(directory=HERE / "templates")
     env = templates.env
     env.filters.update(
@@ -130,11 +145,16 @@ def build_router(ctx: WebContext) -> APIRouter:
         stage=stage_label,
         pct=lambda v: f"{(v or 0):.0%}",
     )
-    env.globals.update(made_mix=made_mix, made_label=made_label, STAGES=STAGES)
+    env.globals.update(made_mix=made_mix, made_label=made_label, STAGES=STAGES, job_error_text=job_error_text)
 
     def page(request: Request, name: str, active: str, status_code: int = 200, **data: Any) -> HTMLResponse:
         settings = ctx.settings()
-        base = {"t": strings(), "active": active, "sidebar_collapsed": settings.ui.sidebar_collapsed}
+        base = {
+            "t": strings(),
+            "lang": current_lang(),
+            "active": active,
+            "sidebar_collapsed": settings.ui.sidebar_collapsed,
+        }
         return templates.TemplateResponse(request, name, {**base, **data}, status_code=status_code)
 
     def partial(request: Request, name: str, **data: Any) -> HTMLResponse:
@@ -523,6 +543,8 @@ def build_router(ctx: WebContext) -> APIRouter:
         settings = ctx.settings()
         if f.get("max_concurrent_jobs") in ("1", "2"):
             settings.max_concurrent_jobs = int(f["max_concurrent_jobs"])
+        if f.get("ui_language") in LANGS:
+            settings.ui_language = as_lang(f["ui_language"])
         ctx.save_settings(settings)
         return hx_redirect(request, "/settings?msg=general_saved")
 

@@ -8,7 +8,7 @@
       <div>{{ t["setup_item_" ~ it.key] }}{% if not it.required %} <span class="muted small">({{ t.setup_optional }})</span>{% endif %}
         {% if it.total_bytes %}<span class="muted small">· {{ it.total_bytes | size }}</span>{% endif %}</div>
       {% if it.status == "running" %}<div class="bar"><i style="width: {{ it.percent }}%"></i></div>{% endif %}
-      {% if it.message %}<div class="small {{ 'err-text' if it.status == 'failed' else 'muted' }}">{{ it.message }}</div>{% endif %}
+      {% if it.message %}<div class="small {{ 'err-text' if it.status == 'failed' else 'muted' }}">{{ t.get(it.message, it.message) }}</div>{% endif %}
       {% if it.status == "warning" and t.get("setup_warning_" ~ it.key) %}<div class="small muted">{{ t["setup_warning_" ~ it.key] }}</div>{% endif %}
       {% if it.key == "ffmpeg" and it.status == "failed" %}<div class="small muted">{{ t.setup_ffmpeg_hint }}</div>{% endif %}
     </div>

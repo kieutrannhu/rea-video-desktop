@@ -27,6 +27,7 @@ from rea_desktop.adapters.rea import CORE_COMMIT
 from rea_desktop.core.db import connect
 from rea_desktop.core.errors import InvalidJobStateError, JobNotFoundError, VideoNotFoundError
 from rea_desktop.core.fileio import write_text_atomic
+from rea_desktop.core.i18n import t
 from rea_desktop.core.models import AnalysisSummary, Job, JobKind, JobOptions, JobStatus, utc_now
 from rea_desktop.core.paths import AppPaths
 
@@ -107,7 +108,7 @@ class JobStore:
     def get(self, job_id: str) -> Job:
         row = self.conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
         if row is None:
-            raise JobNotFoundError(f"Không có job {job_id}.")
+            raise JobNotFoundError(t("e_job_not_found", id=job_id))
         return _row_to_job(row)
 
     def list(self, limit: int = 50, offset: int = 0, name_like: str | None = None) -> list[Job]:
@@ -163,7 +164,7 @@ class JobStore:
         video (same fingerprint) is returned instead, and created is False."""
         video = video.expanduser().resolve()
         if not video.is_file():
-            raise VideoNotFoundError(f"Không tìm thấy file video: {video}")
+            raise VideoNotFoundError(t("e_video_not_found", path=video))
         fp = fingerprint(video)
         st = video.stat()
         if (
@@ -326,7 +327,7 @@ class JobStore:
         if job.status is JobStatus.RUNNING:
             self.conn.execute("UPDATE jobs SET cancel_requested = 1 WHERE id = ?", (job_id,))
             return self.get(job_id)
-        raise InvalidJobStateError(f"Job đã kết thúc ({job.status.value}), không huỷ được.")
+        raise InvalidJobStateError(t("e_cancel_finished", status=job.status.value))
 
     def delete(self, job_id: str, retries: int = 5) -> None:
         """Move the result folder to the OS Trash, then drop the row. The original video is never touched."""
@@ -335,7 +336,7 @@ class JobStore:
         # The row goes first: if the folder cannot be trashed, the next start rebuilds the row from job.json.
         cur = self.conn.execute("DELETE FROM jobs WHERE id = ? AND status != 'running'", (job_id,))
         if not cur.rowcount:
-            raise InvalidJobStateError("Video này đang được phân tích. Hãy huỷ trước khi xoá.")
+            raise InvalidJobStateError(t("e_delete_running"))
         folder = self.job_dir(job_id)
         if folder.exists():
             for attempt in range(retries):
@@ -366,7 +367,7 @@ class JobStore:
             self.finish_failed(
                 job_id,
                 "worker_lost",
-                "Việc phân tích bị dừng giữa chừng (app bị tắt hoặc máy tắt). Hãy chạy lại.",
+                t("job_err_worker_lost"),
             )
         return stale
 
@@ -387,7 +388,7 @@ class JobStore:
                     update={
                         "status": JobStatus.FAILED,
                         "error_code": "worker_lost",
-                        "error_message": "Việc phân tích chưa xong khi dựng lại lịch sử. Hãy chạy lại.",
+                        "error_message": t("e_rebuilt_unfinished"),
                         "worker_pid": None,
                     }
                 )

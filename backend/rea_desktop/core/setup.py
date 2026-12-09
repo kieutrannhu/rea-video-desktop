@@ -75,12 +75,13 @@ class SetupSnapshot:
 
 
 def _friendly(exc: BaseException) -> str:
+    """An i18n key: downloads run on threads, the screen translates it in the language it shows."""
     text = str(exc)
     if "checksum" in text:
-        return "File tải về không khớp mã kiểm tra (có thể nguồn đã đổi file). Thử lại sau."
+        return "e_download_checksum"
     if isinstance(exc, OSError | TimeoutError) or "urlopen" in text or "timed out" in text:
-        return "Không tải được. Kiểm tra kết nối mạng rồi bấm Thử lại."
-    return "Có lỗi khi tải. Bấm Thử lại; nếu vẫn lỗi, xem chi tiết kỹ thuật trong log."
+        return "e_download_network"
+    return "e_download_other"
 
 
 @dataclass
@@ -128,8 +129,8 @@ class ModelSetup:
         try:
             self.ffmpeg_check()
             self._set("ffmpeg", status="done", message="")
-        except ReaDesktopError as exc:
-            self._set("ffmpeg", status="failed", message=exc.message)
+        except ReaDesktopError:
+            self._set("ffmpeg", status="failed", message="e_ffmpeg_missing")
 
     def start(self) -> bool:
         """Start (or restart, for failed items) the downloads. False if already running."""

@@ -19,6 +19,7 @@ import keyring
 from keyring.errors import KeyringError, PasswordDeleteError
 
 from rea_desktop.core.errors import ReaDesktopError
+from rea_desktop.core.i18n import t
 from rea_desktop.core.paths import AppPaths
 from rea_desktop.core.settings import Settings, load_settings
 
@@ -49,13 +50,11 @@ def get_api_key() -> str | None:
 def set_api_key(key: str) -> None:
     key = key.strip()
     if not key:
-        raise VlmConfigError("API key trống.")
+        raise VlmConfigError(t("e_vlm_key_empty"))
     try:
         keyring.set_password(KEYRING_SERVICE, KEYRING_ACCOUNT, key)
     except KeyringError as exc:
-        raise VlmConfigError(
-            "Không lưu được API key vào kho khoá của máy (Keychain / Credential Manager)."
-        ) from exc
+        raise VlmConfigError(t("e_vlm_key_store")) from exc
 
 
 def delete_api_key() -> None:
@@ -73,13 +72,9 @@ def normalize_base_url(url: str) -> str:
         url = url[: -len("/chat/completions")]
     parsed = urlparse(url)
     if parsed.scheme not in ("https", "http") or not parsed.netloc:
-        raise VlmConfigError(
-            "Địa chỉ dịch vụ không hợp lệ. Ví dụ đúng: https://generativelanguage.googleapis.com/v1beta/openai"
-        )
+        raise VlmConfigError(t("e_vlm_bad_url"))
     if parsed.scheme == "http" and parsed.hostname not in _LOCAL_HOSTS:
-        raise VlmConfigError(
-            "Địa chỉ phải dùng https:// (chỉ model chạy ngay trên máy này mới được dùng http://)."
-        )
+        raise VlmConfigError(t("e_vlm_https"))
     return url
 
 
@@ -124,7 +119,7 @@ def vlm_env(paths: AppPaths) -> dict[str, str]:
         }
     if all(os.environ.get(k) for k in ENV_KEYS):
         return {k: os.environ[k] for k in ENV_KEYS}
-    raise VlmConfigError("Chưa cấu hình VLM. Vào Cài đặt để bật VLM và nhập địa chỉ, model, API key.")
+    raise VlmConfigError(t("e_vlm_not_configured"))
 
 
 GEMINI_OPENAI_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
@@ -140,15 +135,15 @@ def _error_text(exc: urllib.error.HTTPError) -> str:
 
 def _address_hint(url: str) -> str:
     if host_of(url) == "generativelanguage.googleapis.com" and not url.startswith(GEMINI_OPENAI_URL + "/"):
-        return f"Với Gemini, địa chỉ dạng OpenAI là {GEMINI_OPENAI_URL}. Kiểm tra cả tên model."
-    return "Kiểm tra địa chỉ dịch vụ (dạng OpenAI, thường kết thúc bằng /v1) và tên model."
+        return t("e_vlm_hint_gemini", url=GEMINI_OPENAI_URL)
+    return t("e_vlm_hint")
 
 
 # ---- "Test connection" ----------------------------------------------------------------------------
 
 
 def check_connection(base_url: str, model: str, api_key: str, timeout: float = CHECK_TIMEOUT_S) -> str:
-    """Send one tiny text request (no image, a few tokens). Returns a short Vietnamese result message;
+    """Send one tiny text request (no image, a few tokens). Returns a short result message in the UI language;
     raises VlmConfigError with an actionable message on failure."""
     url = normalize_base_url(base_url) + "/chat/completions"
     body = json.dumps(
@@ -165,23 +160,19 @@ def check_connection(base_url: str, model: str, api_key: str, timeout: float = C
             data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
     except urllib.error.HTTPError as exc:
         if exc.code in (401, 403):
-            raise VlmConfigError("Dịch vụ từ chối API key (lỗi 401/403). Kiểm tra lại key.") from exc
+            raise VlmConfigError(t("e_vlm_401")) from exc
         detail = _error_text(exc)
         if exc.code == 400 and "api key" in detail:  # Gemini answers 400 INVALID_ARGUMENT for a bad key
-            raise VlmConfigError("Dịch vụ báo API key không hợp lệ (lỗi 400). Kiểm tra lại key.") from exc
+            raise VlmConfigError(t("e_vlm_400_key")) from exc
         if exc.code in (400, 404):
-            raise VlmConfigError(
-                f"Dịch vụ không nhận yêu cầu (lỗi {exc.code}). {_address_hint(url)}"
-            ) from exc
+            raise VlmConfigError(t("e_vlm_rejected", code=exc.code, hint=_address_hint(url))) from exc
         if exc.code == 429:
-            raise VlmConfigError(
-                "Dịch vụ báo vượt hạn mức (lỗi 429). Key đúng, nhưng hãy thử lại sau."
-            ) from exc
-        raise VlmConfigError(f"Dịch vụ trả lỗi {exc.code}.") from exc
+            raise VlmConfigError(t("e_vlm_429")) from exc
+        raise VlmConfigError(t("e_vlm_http", code=exc.code)) from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise VlmConfigError(f"Không kết nối được tới {host_of(url)}. Kiểm tra địa chỉ và mạng.") from exc
+        raise VlmConfigError(t("e_vlm_unreachable", host=host_of(url))) from exc
     except json.JSONDecodeError as exc:
-        raise VlmConfigError("Dịch vụ trả về dữ liệu không đúng dạng OpenAI.") from exc
+        raise VlmConfigError(t("e_vlm_not_json")) from exc
     if not isinstance(data, dict) or not data.get("choices"):
-        raise VlmConfigError("Dịch vụ trả lời nhưng không đúng dạng chat/completions của OpenAI.")
-    return f"Kết nối được tới {host_of(url)} với model {model}."
+        raise VlmConfigError(t("e_vlm_not_chat"))
+    return t("vlm_check_ok_detail", host=host_of(url), model=model)

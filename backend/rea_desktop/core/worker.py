@@ -27,6 +27,7 @@ from pathlib import Path
 import psutil
 
 from rea_desktop.core.errors import ReaDesktopError, VideoNotFoundError
+from rea_desktop.core.i18n import t
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import AnalysisSummary, Job, JobKind, JobStatus
 from rea_desktop.core.paths import AppPaths
@@ -47,16 +48,10 @@ def _error_for(exc: BaseException) -> tuple[str, str]:
         return exc.code, exc.message
     text = str(exc)
     if "ffprobe failed" in text or "moov atom not found" in text or "Invalid data found" in text:
-        return "video_unreadable", (
-            "Không đọc được video này. File có thể bị hỏng hoặc dùng định dạng lạ. "
-            "Thử xuất lại sang mp4 (H.264) rồi phân tích lại."
-        )
+        return "video_unreadable", t("job_err_video_unreadable")
     if "ffmpeg" in text:
-        return (
-            "core_failed",
-            "Lõi phân tích gặp lỗi khi xử lý hình ảnh của video (ffmpeg). Xem chi tiết kỹ thuật.",
-        )
-    return "core_failed", "Lõi phân tích gặp lỗi không mong đợi. Xem chi tiết kỹ thuật."
+        return "core_failed", t("e_core_ffmpeg")
+    return "core_failed", t("job_err_core_failed")
 
 
 def _stdout_to_stderr() -> None:
@@ -97,6 +92,10 @@ def run_job_child(job_id: str, paths: AppPaths) -> None:
     _exit_when_parent_dies(os.getppid())
 
     prefer_ipv4_first()  # a spawned child starts fresh: model downloads and VLM calls go through here
+    from rea_desktop.core.i18n import set_lang
+    from rea_desktop.core.settings import load_settings
+
+    set_lang(load_settings(paths.settings_file).settings.ui_language)  # error messages saved on the job
     store = JobStore(paths)
     out = store.job_dir(job_id)
     out.mkdir(parents=True, exist_ok=True)
@@ -107,7 +106,7 @@ def run_job_child(job_id: str, paths: AppPaths) -> None:
         job = store.get(job_id)
         video = Path(job.video_path)
         if not video.is_file():
-            raise VideoNotFoundError(f"Không còn thấy video gốc ở {video}. File đã bị chuyển hoặc xoá?")
+            raise VideoNotFoundError(t("e_video_gone", path=video))
         os.environ["REA_VIDEO_MODELS"] = str(paths.models_dir)
         put_ffmpeg_first_on_path()
         if job.options.use_vlm:
@@ -130,7 +129,7 @@ def run_job_child(job_id: str, paths: AppPaths) -> None:
                     log.warning("progress not saved (%s)", exc)
 
         if job.kind is not JobKind.ANALYZE:
-            raise ReaDesktopError("Loại việc này chưa được hỗ trợ.", code="unsupported_kind")
+            raise ReaDesktopError(t("e_unsupported_kind"), code="unsupported_kind")
         run_analysis(
             video,
             out,
@@ -244,9 +243,7 @@ class Worker:
             kill_tree(child.pid)
             child.join(KILL_GRACE_S)
             with contextlib.suppress(Exception):
-                store.finish_failed(
-                    job.id, "worker_crashed", "Việc theo dõi phân tích gặp lỗi nên đã dừng. Hãy thử lại."
-                )
+                store.finish_failed(job.id, "worker_crashed", t("e_supervisor_failed"))
             raise
         finally:
             self.current_child = None
@@ -276,7 +273,7 @@ class Worker:
             final = store.finish_failed(
                 job.id,
                 "worker_crashed",
-                f"Tiến trình phân tích dừng đột ngột (mã thoát {child.exitcode}). Hãy thử lại.",
+                t("e_worker_crashed", code=child.exitcode),
             )
         return final
 

@@ -10,6 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from rea_desktop.core.errors import DatabaseTooNewError
+from rea_desktop.core.i18n import t
 
 log = logging.getLogger(__name__)
 
@@ -105,10 +106,7 @@ def schema_version(conn: sqlite3.Connection) -> int:
 def migrate(conn: sqlite3.Connection, path: Path | None = None) -> None:
     current = schema_version(conn)
     if current > SCHEMA_VERSION:
-        raise DatabaseTooNewError(
-            f"Dữ liệu được tạo bởi bản app mới hơn (cấu trúc v{current}, bản này hiểu tới v{SCHEMA_VERSION}). "
-            "Hãy cài bản rea-desktop mới hơn."
-        )
+        raise DatabaseTooNewError(t("e_db_too_new", current=current, known=SCHEMA_VERSION))
     if current == SCHEMA_VERSION:
         return
     if current > 0 and path is not None and path.is_file():

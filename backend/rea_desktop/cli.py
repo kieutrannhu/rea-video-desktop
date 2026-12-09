@@ -120,7 +120,7 @@ def run_analyze(
     err = err if err is not None else cast(TextIO, sys.stderr)
     from rea_desktop.core import vlm
     from rea_desktop.core.errors import ReaDesktopError
-    from rea_desktop.core.i18n import local_time, t
+    from rea_desktop.core.i18n import job_error_text, local_time, t
     from rea_desktop.core.models import JobOptions, JobStatus
     from rea_desktop.core.paths import app_paths
     from rea_desktop.core.runner import ForegroundJob
@@ -165,7 +165,7 @@ def run_analyze(
         elif final.status is JobStatus.CANCELLED:
             print(t("cli_cancelled"), file=err)
         else:
-            print(t("cli_failed", message=final.error_message or final.error_code or "?"), file=err)
+            print(t("cli_failed", message=job_error_text(final.error_code, final.error_message)), file=err)
             print(f"  {t('cli_log')}: {out_dir / 'analysis.log'}", file=err)
         return {
             JobStatus.DONE: EXIT_OK,
@@ -236,6 +236,14 @@ def setup_logging(cmd: str | None) -> None:
     root.setLevel(logging.INFO)
 
 
+def _use_settings_language() -> None:
+    from rea_desktop.core.i18n import set_lang
+    from rea_desktop.core.paths import app_paths
+    from rea_desktop.core.settings import load_settings
+
+    set_lang(load_settings(app_paths().settings_file).settings.ui_language)
+
+
 def main(argv: list[str] | None = None) -> int:
     from rea_desktop.core.proc import ensure_std_streams, hide_child_windows
 
@@ -247,6 +255,8 @@ def main(argv: list[str] | None = None) -> int:
     prefer_ipv4_first()  # see core/net.py: broken IPv6 made every request stall for minutes
     _ffmpeg_on_path()
     args = build_parser().parse_args(_clean_argv(sys.argv[1:] if argv is None else argv))
+    if args.cmd != "mcp":  # the MCP server answers AI clients in English
+        _use_settings_language()
     if args.cmd in (None, "app", "mcp"):
         setup_logging(args.cmd)
     func = getattr(args, "func", _cmd_app)

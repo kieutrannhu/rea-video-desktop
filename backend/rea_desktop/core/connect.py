@@ -21,6 +21,7 @@ from typing import Any, Literal
 
 from rea_desktop.core.errors import ReaDesktopError
 from rea_desktop.core.fileio import write_text_atomic
+from rea_desktop.core.i18n import t
 
 SERVER_NAME = "rea-desktop"
 WINDOWS_CLI_EXE = "rea-desktop-cli.exe"  # console build of the same app (packaging/rea-desktop.spec)
@@ -145,12 +146,9 @@ def _read_config(path: Path) -> dict[str, Any]:
     try:
         data = json.loads(path.read_text(encoding="utf-8") or "{}")
     except json.JSONDecodeError as exc:
-        raise ClaudeConfigError(
-            f"File cấu hình Claude Desktop ({path}) đang có lỗi định dạng. App không sửa để tránh làm mất "
-            "cấu hình của bạn; hãy dán đoạn cấu hình bằng tay."
-        ) from exc
+        raise ClaudeConfigError(t("e_claude_config_broken", path=path)) from exc
     if not isinstance(data, dict):
-        raise ClaudeConfigError(f"File cấu hình Claude Desktop ({path}) không đúng dạng object JSON.")
+        raise ClaudeConfigError(t("e_claude_config_not_object", path=path))
     return data
 
 
@@ -175,9 +173,7 @@ def add_to_claude_desktop(path: Path) -> dict[str, str | None]:
     if servers is None:
         servers = {}
     if not isinstance(servers, dict):
-        raise ClaudeConfigError(
-            "Mục mcpServers trong cấu hình Claude Desktop không đúng dạng; hãy dán cấu hình bằng tay."
-        )
+        raise ClaudeConfigError(t("e_claude_mcpservers"))
     entry = server_entry()
     if servers.get(SERVER_NAME) == entry:
         return {"result": "unchanged", "backup": None}
@@ -262,9 +258,7 @@ def add_to_claude_code(
     got = run([str(cli), "mcp", "add", SERVER_NAME, "--scope", "user", "--", command, *args])
     if got.returncode != 0:
         detail = (got.stderr or got.stdout or "").strip()[-300:]
-        raise ClaudeCodeError(
-            f"Claude Code chưa thêm được rea-desktop ({detail or got.returncode}). Hãy dán lệnh bên dưới vào cửa sổ dòng lệnh."
-        )
+        raise ClaudeCodeError(t("e_claude_code_failed", detail=detail or got.returncode))
 
 
 # ---- Codex (and ChatGPT desktop, which shares its config) --------------------------------------------
@@ -283,10 +277,7 @@ def _read_toml(path: Path) -> tuple[str, dict[str, Any]]:
     try:
         return text, tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
-        raise CodexConfigError(
-            f"File cấu hình Codex ({path}) đang có lỗi định dạng. App không sửa để tránh làm mất cấu hình "
-            "của bạn; hãy dán đoạn cấu hình bằng tay."
-        ) from exc
+        raise CodexConfigError(t("e_codex_config_broken", path=path)) from exc
 
 
 def codex_status(path: Path) -> Status:
@@ -338,9 +329,7 @@ def add_to_codex(path: Path) -> dict[str, str | None]:
         check = {}
     if not _same_entry((check.get("mcp_servers") or {}).get(SERVER_NAME)):
         # e.g. our server written inline (mcp_servers = { ... }): do not guess, ask for a manual edit
-        raise CodexConfigError(
-            f"Không tự sửa được file cấu hình Codex ({path}). Hãy dán đoạn cấu hình bên dưới bằng tay."
-        )
+        raise CodexConfigError(t("e_codex_config_manual", path=path))
     backup: Path | None = None
     if path.is_file():
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
