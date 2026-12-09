@@ -7,8 +7,10 @@ The process also runs a background worker, so analyses work while the window is 
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import logging
+import signal
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -26,7 +28,7 @@ from rea_desktop.core.errors import ReaDesktopError
 from rea_desktop.core.i18n import stage_label
 from rea_desktop.core.info import app_info
 from rea_desktop.core.jobs import JobStore
-from rea_desktop.core.models import Job, JobOptions
+from rea_desktop.core.models import Job, JobOptions, JobStatus
 from rea_desktop.core.paths import AppPaths, app_paths
 from rea_desktop.core.settings import load_settings
 
@@ -90,6 +92,11 @@ def build_server(paths_factory: Callable[[], AppPaths] = app_paths) -> MCPServer
         once; then call wait_job. use_vlm sends frames to the user's paid VLM service: only when the user
         asks for it. If the same video was analyzed before, that finished job is returned (created=false)
         unless force=true."""
+        if not Path(path).expanduser().is_absolute():
+            raise ToolError(
+                f"'{path}' is not a full path. Pass the absolute path of the video file "
+                "(for example /Users/name/Downloads/clip.mp4 or C:\\Users\\name\\Downloads\\clip.mp4)."
+            )
         if use_vlm and not vlm.ready(paths_factory()):
             raise ToolError(
                 "VLM is not configured in rea-desktop. Analyze without use_vlm and review the shots yourself."
@@ -101,6 +108,8 @@ def build_server(paths_factory: Callable[[], AppPaths] = app_paths) -> MCPServer
         if not created:
             result["note"] = (
                 "This video was analyzed before; returning that result. Use force=true to analyze again."
+                if job.status is JobStatus.DONE
+                else "This video is already being analyzed; returning that job. Call wait_job(job_id)."
             )
         return result
 
@@ -158,7 +167,7 @@ def build_server(paths_factory: Callable[[], AppPaths] = app_paths) -> MCPServer
         job_id: str, shots: str | None = None, only_high_priority: bool = False
     ) -> dict[str, Any]:
         """What to check for each shot and the answer template. shots picks a range such as "1-10" or
-        "3,5,8" (default: all; use ranges for long videos). The first page (containing shot 1) also carries
+        "3,5,8" (default: shots 1-15; a reply then says how to ask for the rest). The first page (containing shot 1) also carries
         the full instructions and the top-level template (story, cast, aspects, packaging)."""
         with store() as s:
             return review_core.review_tasks(s, job_id, shots, only_high_priority)
@@ -207,6 +216,12 @@ def run_stdio() -> None:
     worker = BackgroundWorker(
         paths, max_running=lambda: load_settings(paths.settings_file).settings.max_concurrent_jobs
     ).start()
+
+    def _terminate(signum: int, frame: object) -> None:
+        raise SystemExit(0)  # run the `finally` below: cancel and stop our analysis before exiting
+
+    with contextlib.suppress(ValueError, OSError):  # not the main thread (tests)
+        signal.signal(signal.SIGTERM, _terminate)
     try:
         server.run("stdio")
     finally:

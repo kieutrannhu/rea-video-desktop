@@ -14,6 +14,7 @@ from typing import Any
 
 import yaml
 
+from rea_desktop.adapters.corelock import with_core_lock
 from rea_desktop.core.models import ResultView, ShotView, SpeechLine
 
 log = logging.getLogger(__name__)
@@ -92,6 +93,7 @@ def read_shots(out: Path, records: list[dict[str, Any]]) -> list[ShotView]:
     return shots
 
 
+@with_core_lock
 def read_result(out: Path) -> ResultView:
     from rea_video.i18n import set_lang
 

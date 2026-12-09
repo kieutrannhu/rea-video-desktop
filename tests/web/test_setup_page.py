@@ -31,8 +31,11 @@ def test_home_redirects_to_setup_and_analysis_is_blocked(tmp_paths: AppPaths, vi
     setup = _setup(tmp_paths, gate=gate)
     c = _client(tmp_paths, setup)
     r: Any = c.get("/", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/setup"
-    page = c.get("/setup").text  # opening the screen starts the downloads
+    assert r.status_code == 303 and r.headers["location"] == "/setup?first=1"
+    page = c.get("/setup?first=1").text  # opening the screen starts the downloads
+    assert "/setup/status?auto=1" in page
+    # opened from Settings: the screen must not jump back to Analyze on its own
+    assert "/setup/status?auto=0" in c.get("/setup").text
     assert "Chuẩn bị lần đầu" in page and "Tách giọng và nhạc" in page and "(tuỳ chọn)" in page
     assert setup.running
     # hide: the app is usable, but analysis waits for the models

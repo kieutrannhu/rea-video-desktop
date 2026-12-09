@@ -148,12 +148,13 @@ def run_analyze(
             try:
                 final = runner.wait(job.id, printer)
             except KeyboardInterrupt:
-                print(f"\n{t('cli_cancelling')}", file=err)
-                runner.cancel(job.id)
                 # `uv run` forwards the same Ctrl+C once more, and impatient users press it again:
                 # ignore further Ctrl+C until the cancel has finished cleanly (it takes a few seconds).
                 previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+                print(f"\n{t('cli_cancelling')}", file=err)
                 try:
+                    with contextlib.suppress(ReaDesktopError):  # it finished in the same instant
+                        runner.cancel(job.id)
                     final = runner.wait(job.id)
                 finally:
                     signal.signal(signal.SIGINT, previous)

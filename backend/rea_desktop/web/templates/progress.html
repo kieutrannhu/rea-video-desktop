@@ -15,19 +15,19 @@
 <div class="note err" role="alert">
   <b>{{ t.failed_title }}</b><br>{{ job.error_message or job.error_code }}
   <details><summary class="small">{{ t.tech_details }}</summary>
-    <pre>error_code: {{ job.error_code }}
+    <pre>{{ t.error_code_label }}: {{ job.error_code }}
 {{ t.cli_log }}: analysis.log</pre>
     <button class="btn sm" hx-post="/jobs/{{ job.id }}/open-folder" hx-swap="none">{{ t.open_folder }}</button>
   </details>
 </div>
 <div class="row">
-  <button class="btn primary" hx-post="/jobs/{{ job.id }}/retry" hx-target="#dialog">{{ t.retry }}</button>
+  <button class="btn primary" hx-post="/jobs/{{ job.id }}/retry" hx-target="#dialog" hx-disabled-elt="this">{{ t.retry }}</button>
   <a class="btn" href="/">{{ t.choose_other }}</a>
 </div>
 {% else %}
 <div class="note warn">{{ t.cancelled_title }}</div>
 <div class="row">
-  <button class="btn primary" hx-post="/jobs/{{ job.id }}/retry" hx-target="#dialog">{{ t.retry }}</button>
+  <button class="btn primary" hx-post="/jobs/{{ job.id }}/retry" hx-target="#dialog" hx-disabled-elt="this">{{ t.retry }}</button>
   <a class="btn" href="/">{{ t.choose_other }}</a>
 </div>
 {% endif %}

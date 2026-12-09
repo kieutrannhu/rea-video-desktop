@@ -8,7 +8,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from rea_desktop.core import vlm
-from rea_desktop.core.connect import claude_desktop_config_path
+from rea_desktop.core.connect import (
+    claude_code_config_path,
+    claude_desktop_config_path,
+    codex_config_path,
+    find_claude_cli,
+)
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.paths import AppPaths
 from rea_desktop.core.proc import open_in_file_manager
@@ -24,6 +29,9 @@ class WebContext:
     # Native "Save as" for job files; None in a plain browser, where the page offers a download link instead.
     save_file: Callable[[Path], bool] | None = None
     claude_config: Callable[[], Path] = claude_desktop_config_path
+    claude_cli: Callable[[], Path | None] = find_claude_cli
+    claude_code_config: Callable[[], Path] = claude_code_config_path
+    codex_config: Callable[[], Path] = codex_config_path
     setup: ModelSetup | None = None  # first-run model downloads; None = treat models as present (tests, MCP)
     extra: dict[str, object] = field(default_factory=dict)
 

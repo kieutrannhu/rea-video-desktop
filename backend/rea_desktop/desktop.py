@@ -25,7 +25,7 @@ from rea_desktop.web.context import WebContext
 
 log = logging.getLogger(__name__)
 
-VIDEO_TYPES = ("Video (*.mp4;*.mov;*.mkv;*.webm;*.m4v)",)
+VIDEO_TYPES = ("Video (*.mp4;*.mov;*.mkv;*.webm;*.m4v)", "All files (*.*)")
 
 
 def _free_port() -> int:
@@ -61,6 +61,14 @@ class JsApi:
             return None
         got = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=VIDEO_TYPES)
         return str(got[0]) if got else None
+
+    def open_url(self, url: str) -> bool:
+        """Open a web link from a report in the default browser: the app window never navigates away."""
+        import webbrowser
+
+        if not isinstance(url, str) or not url.lower().startswith(("https://", "http://")):
+            return False
+        return webbrowser.open(url)
 
     def _save_file(self, src: Path) -> bool:
         """Native "Save as" for a job file (audio stems, SRT). Called from the web layer only: the leading

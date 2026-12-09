@@ -7,7 +7,9 @@ all answers so far. A lock file stops two reviews from rewriting the same job at
 
 from __future__ import annotations
 
+import contextlib
 import json
+import math
 import os
 import time
 from collections.abc import Iterator
@@ -27,6 +29,7 @@ LOCK_FILE = "review.lock"
 LOCK_STALE_S = 600
 TOP_LEVEL_KEYS = ("aspects", "story", "cast", "packaging")
 HINT_CHARS = 300
+TASKS_PAGE = 15  # shots per get_review_tasks reply when no range is given
 
 
 class ReviewError(ReaDesktopError):
@@ -48,7 +51,8 @@ def parse_shot_range(spec: str | None, total: int) -> list[int]:
         try:
             if "-" in part:
                 a, b = (int(x) for x in part.split("-", 1))
-                picked.update(range(min(a, b), max(a, b) + 1))
+                # clip before building the range: '1-999999999' must not allocate a billion numbers
+                picked.update(range(max(1, min(a, b)), min(total, max(a, b)) + 1))
             else:
                 picked.add(int(part))
         except ValueError as exc:
@@ -90,6 +94,9 @@ def review_tasks(
     out = _done_job_dir(store, job_id)
     tasks, template = build_review(out)
     all_tasks = tasks.get("shots") or []
+    paged = not shots and len(all_tasks) > TASKS_PAGE
+    if paged:  # keep one reply small enough for the AI client (Claude Code stops at ~25k tokens)
+        shots = f"1-{TASKS_PAGE}"
     wanted = set(parse_shot_range(shots, len(all_tasks)))
     picked = [
         t for t in all_tasks if t.get("index") in wanted and (not only_high or t.get("priority") == "high")
@@ -112,6 +119,11 @@ def review_tasks(
         "tasks": [_compact_task(t) for t in picked],
         "answer_template": {"shots": [a for a in template.get("shots") or [] if a.get("id") in ids]},
     }
+    if paged:
+        result["next"] = (
+            f"Only shots 1-{TASKS_PAGE} of {len(all_tasks)} are listed. Ask for the rest in batches, e.g. "
+            f'get_review_tasks(job_id, shots="{TASKS_PAGE + 1}-{min(len(all_tasks), 2 * TASKS_PAGE)}").'
+        )
     if first_page:
         result["instructions"] = tasks.get("instructions")
         result["video_context"] = tasks.get("video_context")
@@ -132,7 +144,7 @@ def _validate(answers: Any, template: dict[str, Any]) -> dict[str, Any]:
         raise ReviewError("answers.shots phải là một danh sách object.")
     known = {a.get("id") for a in template.get("shots") or []}
     labels = known_labels()
-    bad = [s.get("id") for s in shots if s.get("id") not in known]
+    bad = [s.get("id") for s in shots if not isinstance(s.get("id"), str) or s.get("id") not in known]
     if bad:
         raise ReviewError(
             f"Không có cảnh nào mang id {bad}. Dùng id trong answer_template (ví dụ 'shot_001')."
@@ -155,7 +167,12 @@ def _validate(answers: Any, template: dict[str, Any]) -> dict[str, Any]:
             raise ReviewError(
                 f"{s.get('id')}: nhãn không hợp lệ {bad_labels}. Nhãn hợp lệ: {', '.join(labels)}."
             )
-        if not all(isinstance(v, int | float) and v >= 0 for v in probs.values()) or sum(probs.values()) <= 0:
+        values = list(probs.values())
+        if (
+            not all(isinstance(v, int | float) and not isinstance(v, bool) for v in values)
+            or not all(math.isfinite(v) and v >= 0 for v in values)
+            or not 0 < sum(values) < math.inf
+        ):
             raise ReviewError(f"{s.get('id')}: label_probs phải là các số không âm, tổng lớn hơn 0.")
     return answers
 
@@ -163,8 +180,9 @@ def _validate(answers: Any, template: dict[str, Any]) -> dict[str, Any]:
 @contextmanager
 def _review_lock(out: Path) -> Iterator[None]:
     lock = out / LOCK_FILE
-    if lock.exists() and time.time() - lock.stat().st_mtime > LOCK_STALE_S:
-        lock.unlink(missing_ok=True)  # left over by a crashed review
+    with contextlib.suppress(FileNotFoundError):  # removed by its owner between the two calls
+        if time.time() - lock.stat().st_mtime > LOCK_STALE_S:
+            lock.unlink(missing_ok=True)  # left over by a crashed review
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError as exc:
@@ -198,7 +216,12 @@ def submit_review(store: JobStore, job_id: str, answers: Any, reviewer: str) -> 
         _, template = build_review(out)
         batch = _validate(answers, template)
         saved = out / ANSWERS_FILE
-        previous = json.loads(saved.read_text(encoding="utf-8")) if saved.is_file() else {}
+        try:
+            previous = json.loads(saved.read_text(encoding="utf-8")) if saved.is_file() else {}
+        except ValueError:  # damaged by a crash: start over from this batch rather than failing every time
+            previous = {}
+        if not isinstance(previous, dict):
+            previous = {}
         merged = _merge(previous, batch, template)
         merged["by"] = reviewer
         log = apply_review(out, merged, by=reviewer)

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ t.err_title }}</h1>
+<div class="note err">{{ text }}</div>
+<div class="row">
+  {% if job %}<button class="btn" hx-post="/jobs/{{ job.id }}/open-folder" hx-swap="none">{{ t.open_folder }}</button>{% endif %}
+  <a class="btn primary" href="/history">{{ t.err_back_history }}</a>
+</div>
+{% endblock %}

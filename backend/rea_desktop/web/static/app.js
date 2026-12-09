@@ -21,7 +21,8 @@
   // ---- choosing a video ----------------------------------------------------------------------
   const pathInput = document.getElementById("path");
   function setVideo(path) {
-    if (!pathInput || !path) return;
+    if (!path) return;
+    if (!pathInput) { showToast(document.body.dataset.dropHere); return; } // dropped on another screen
     pathInput.value = path;
     const name = path.split(/[\\/]/).pop();
     const chosen = document.getElementById("chosen");
@@ -71,10 +72,10 @@
     row.className = "row";
     const ok = document.createElement("button");
     ok.className = "btn primary";
-    ok.textContent = "OK";
+    ok.textContent = box.dataset.ok || "OK";
     const no = document.createElement("button");
     no.className = "btn";
-    no.textContent = document.documentElement.lang === "vi" ? "Thôi" : "Cancel";
+    no.textContent = box.dataset.cancel || "Cancel";
     row.append(ok, no);
     dlg.append(p, row);
     box.append(dlg);
@@ -140,6 +141,19 @@
       const box = more.closest(".body").querySelector(".prompt");
       const open = box.classList.toggle("open");
       more.textContent = open ? more.dataset.less : more.dataset.more;
+    }
+  });
+
+  // Web links (e.g. in the remake plan) open in the default browser, never inside the app window.
+  document.body.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href]");
+    if (!a || !/^https?:\/\//i.test(a.getAttribute("href"))) return;
+    try { if (new URL(a.href).origin === location.origin) return; } catch (err) { return; }
+    e.preventDefault();
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.open_url) {
+      window.pywebview.api.open_url(a.href);
+    } else {
+      window.open(a.href, "_blank", "noopener");
     }
   });
 

@@ -5,7 +5,7 @@
 {% if snap is none %}
 <div class="note ok">{{ t.setup_ready }}</div>
 {% else %}
-<div hx-get="/setup/status?auto=1" hx-trigger="every 1s" hx-swap="innerHTML">
+<div hx-get="/setup/status?auto={{ 1 if first else 0 }}" hx-trigger="every 1s" hx-swap="innerHTML">
   {% include "partials/setup_items.html" %}
 </div>
 {% endif %}

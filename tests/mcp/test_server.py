@@ -67,9 +67,12 @@ def test_analyze_creates_job_and_dedupes(server: MCPServer, video: Path, tmp_pat
     first = as_json(call(server, "analyze_video", path=str(video)))
     assert first["created"] is True and first["status"] == "queued"
     again = as_json(call(server, "analyze_video", path=str(video)))
-    assert again["created"] is True  # first one is not done yet, so it is not reused
+    # an AI retrying the call while the first is still queued gets the same job, not a second analysis
+    assert again["created"] is False and again["job_id"] == first["job_id"]
     jobs = as_json(call(server, "list_jobs"))["jobs"]
-    assert len(jobs) == 2 and last_seen(tmp_paths.data)
+    assert len(jobs) == 1 and last_seen(tmp_paths.data)
+    with pytest.raises(ToolError, match="not a full path"):
+        call(server, "analyze_video", path="clip.mp4")
 
 
 def test_finished_video_is_reused_unless_forced(server: MCPServer, video: Path, done_job: str) -> None:

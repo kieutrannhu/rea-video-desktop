@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import psutil
+import pytest
 
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import AnalysisSummary, JobStatus
@@ -98,3 +99,50 @@ def test_job_processes_never_read_the_terminal(store: JobStore, video: Path, tmp
     final = Worker(tmp_paths, poll_s=0.2, child_target=child_reports_stdin).run_once()
     assert final is not None and final.status is JobStatus.DONE
     assert (tmp_paths.data / f"{job.id}.stdin").read_text(encoding="utf-8") == "''"
+
+
+def child_done_then_lingers(job_id: str, paths: AppPaths) -> None:
+    # Stands in for the core finishing, then the interpreter taking a while to shut down (torch etc.).
+    s = JobStore(paths)
+    (s.job_dir(job_id) / "report.html").write_text("result", encoding="utf-8")
+    s.finish_done(job_id, AnalysisSummary(shot_count=1, made_summary={}, vlm_used=False))
+    s.close()
+    time.sleep(3)
+
+
+def test_cancel_after_finish_keeps_the_results(store: JobStore, video: Path, tmp_paths: AppPaths) -> None:
+    """Regression: a cancel landing while the finished child was still exiting deleted the results."""
+    job, _ = store.create(video)
+    result: list[object] = []
+    t = threading.Thread(
+        target=lambda: result.append(
+            Worker(tmp_paths, poll_s=0.2, child_target=child_done_then_lingers).run_once()
+        )
+    )
+    t.start()
+    deadline = time.monotonic() + 30
+    while store.get(job.id).status is not JobStatus.DONE and time.monotonic() < deadline:
+        time.sleep(0.1)
+    store.conn.execute("UPDATE jobs SET cancel_requested = 1 WHERE id = ?", (job.id,))
+    t.join(20)
+    assert store.get(job.id).status is JobStatus.DONE
+    assert (store.job_dir(job.id) / "report.html").is_file()
+
+
+def test_supervisor_error_stops_the_analysis(
+    store: JobStore, video: Path, tmp_paths: AppPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing may keep analysing with nobody watching (cancel would stop working)."""
+    job, _ = store.create(video)
+
+    def broken(self: JobStore, *a: object, **k: object) -> None:
+        raise RuntimeError("disk I/O error")
+
+    monkeypatch.setattr(JobStore, "heartbeat", broken)  # this process only; the spawned child is unaffected
+    with pytest.raises(RuntimeError):
+        Worker(tmp_paths, poll_s=0.2, child_target=child_hangs_with_grandchild).run_once()
+    marker = tmp_paths.data / f"{job.id}.grandchild"
+    if marker.exists():
+        pid = int(marker.read_text(encoding="utf-8"))
+        assert not psutil.pid_exists(pid) or psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+    assert store.get(job.id).status is JobStatus.FAILED

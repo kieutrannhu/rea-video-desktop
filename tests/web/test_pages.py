@@ -189,3 +189,26 @@ def test_video_names_with_html_characters_are_escaped(
     _done(tmp_paths, odd)
     page = client.get("/history").text
     assert "Tom &amp; Jerry&#39;s &#39;cut&#39;" in page
+
+
+def test_quoted_or_escaped_paths_are_accepted() -> None:
+    import sys
+
+    from rea_desktop.web.pages import clean_pasted_path
+
+    assert clean_pasted_path('  "C:\\Users\\Nhu\\Video mới.mp4" ') == "C:\\Users\\Nhu\\Video mới.mp4"
+    if sys.platform != "win32":
+        assert clean_pasted_path("/Users/a/My\\ Video.mp4") == "/Users/a/My Video.mp4"
+
+
+def test_remote_images_in_markdown_are_not_loaded() -> None:
+    from rea_desktop.web.pages import MD
+
+    html = MD.render("![tracker](https://example.com/x.png) [site](https://example.com)")
+    assert "<img" not in html and "tracker" in html and 'href="https://example.com"' in html
+
+
+def test_missing_job_page_is_friendly_and_polling_stops(client: TestClient) -> None:
+    page = client.get("/jobs/does-not-exist")
+    assert page.status_code == 404 and "Về Lịch sử" in page.text
+    assert client.get("/jobs/does-not-exist/progress", headers={"HX-Request": "true"}).status_code == 286

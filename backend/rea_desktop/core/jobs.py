@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import psutil
 from send2trash import send2trash
 
 from rea_desktop import __version__
@@ -121,13 +122,33 @@ class JobStore:
             )
         return [_row_to_job(r) for r in rows]
 
-    def find_done_by_fingerprint(self, fp: str, kind: JobKind = JobKind.ANALYZE) -> Job | None:
-        row = self.conn.execute(
-            "SELECT * FROM jobs WHERE video_fingerprint = ? AND kind = ? AND status = 'done' "
-            "ORDER BY created_at DESC LIMIT 1",
-            (fp, kind.value),
-        ).fetchone()
-        return _row_to_job(row) if row else None
+    def find_done_by_fingerprint(
+        self,
+        fp: str,
+        kind: JobKind = JobKind.ANALYZE,
+        size: int | None = None,
+        options: JobOptions | None = None,
+        statuses: tuple[JobStatus, ...] = (JobStatus.DONE,),
+    ) -> Job | None:
+        """The latest finished job of the same video. With size / options given, only one of the same file
+        size (the fingerprint covers the first 64 MB) and the same VLM / language choice counts."""
+        marks = ", ".join("?" for _ in statuses)
+        rows = self.conn.execute(
+            f"SELECT * FROM jobs WHERE video_fingerprint = ? AND kind = ? AND status IN ({marks}) "
+            "ORDER BY created_at DESC",
+            (fp, kind.value, *(st.value for st in statuses)),
+        ).fetchall()
+        for row in rows:
+            job = _row_to_job(row)
+            if size is not None and job.video_size != size:
+                continue
+            if options is not None and (job.options.use_vlm, job.options.lang) != (
+                options.use_vlm,
+                options.lang,
+            ):
+                continue
+            return job
+        return None
 
     # ---- creating ---------------------------------------------------------------------------------
 
@@ -144,9 +165,25 @@ class JobStore:
         if not video.is_file():
             raise VideoNotFoundError(f"Không tìm thấy file video: {video}")
         fp = fingerprint(video)
-        if not force and (old := self.find_done_by_fingerprint(fp, kind)) is not None:
-            return old, False
         st = video.stat()
+        if (
+            not force
+            and (old := self.find_done_by_fingerprint(fp, kind, st.st_size, options or JobOptions()))
+            is not None
+        ):
+            return old, False
+        # The same video already waiting or being analysed (a double click, an AI retrying the call):
+        # return that job instead of queuing a second full analysis. force=True (an explicit
+        # "analyse again") always queues a new one.
+        busy = (
+            None
+            if force
+            else self.find_done_by_fingerprint(
+                fp, kind, st.st_size, options or JobOptions(), (JobStatus.QUEUED, JobStatus.RUNNING)
+            )
+        )
+        if busy is not None:
+            return busy, False
         job = Job(
             id=str(uuid.uuid4()),
             kind=kind,
@@ -274,10 +311,18 @@ class JobStore:
     # ---- user actions -----------------------------------------------------------------------------
 
     def request_cancel(self, job_id: str) -> Job:
-        """Queued jobs are cancelled at once; running ones get a flag the worker polls."""
+        """Queued jobs are cancelled at once; running ones get a flag the worker polls.
+
+        The queued case is one conditional UPDATE: a worker in the other process may claim the job at the
+        same moment, and then it must get the flag instead of being marked cancelled while it runs."""
+        cur = self.conn.execute(
+            "UPDATE jobs SET status = 'cancelled', finished_at = ?, worker_pid = NULL "
+            "WHERE id = ? AND status = 'queued'",
+            (utc_now(), job_id),
+        )
+        if cur.rowcount:
+            return self._after_change(job_id)
         job = self.get(job_id)
-        if job.status is JobStatus.QUEUED:
-            return self.finish_cancelled(job_id)
         if job.status is JobStatus.RUNNING:
             self.conn.execute("UPDATE jobs SET cancel_requested = 1 WHERE id = ?", (job_id,))
             return self.get(job_id)
@@ -285,8 +330,11 @@ class JobStore:
 
     def delete(self, job_id: str, retries: int = 5) -> None:
         """Move the result folder to the OS Trash, then drop the row. The original video is never touched."""
-        job = self.get(job_id)
-        if job.status is JobStatus.RUNNING:
+        self.get(job_id)  # JobNotFoundError for an unknown id
+        # Conditional, so a job claimed by the other process a moment ago is not deleted under its worker.
+        # The row goes first: if the folder cannot be trashed, the next start rebuilds the row from job.json.
+        cur = self.conn.execute("DELETE FROM jobs WHERE id = ? AND status != 'running'", (job_id,))
+        if not cur.rowcount:
             raise InvalidJobStateError("Video này đang được phân tích. Hãy huỷ trước khi xoá.")
         folder = self.job_dir(job_id)
         if folder.exists():
@@ -298,14 +346,22 @@ class JobStore:
                     if attempt == retries - 1:
                         raise
                     time.sleep(0.5 * (attempt + 1))
-        self.conn.execute("DELETE FROM jobs WHERE id = ?", (job_id,))
 
     # ---- recovery ---------------------------------------------------------------------------------
 
     def mark_stale(self, max_age_s: float = STALE_AFTER_S) -> list[str]:
         """Running jobs whose worker stopped sending heartbeats (crash, power loss) become failed."""
-        rows = self.conn.execute("SELECT id, heartbeat_at FROM jobs WHERE status = 'running'").fetchall()
-        stale = [r["id"] for r in rows if _age_s(r["heartbeat_at"]) > max_age_s]
+        rows = self.conn.execute(
+            "SELECT id, heartbeat_at, worker_pid FROM jobs WHERE status = 'running'"
+        ).fetchall()
+        # After sleep / a clock jump the heartbeat is old although the analysis is still running: a live
+        # analysis process (same computer) means the job is not lost.
+        stale = [
+            r["id"]
+            for r in rows
+            if _age_s(r["heartbeat_at"]) > max_age_s
+            and not (r["worker_pid"] and psutil.pid_exists(r["worker_pid"]))
+        ]
         for job_id in stale:
             self.finish_failed(
                 job_id,

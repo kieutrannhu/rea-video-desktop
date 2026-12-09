@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/htmx.min.js"></script>
 </head>
-<body>
+<body data-drop-here="{{ t.drop_here_only }}">
 <div class="app">
   <nav class="side{% if sidebar_collapsed %} collapsed{% endif %}" id="side">
     <div class="brandrow">
@@ -26,7 +26,7 @@
     {% block main %}{% endblock %}
   </main>
 </div>
-<div id="dialog"></div>
+<div id="dialog" data-ok="{{ t.dialog_ok }}" data-cancel="{{ t.dialog_cancel }}"></div>
 <div class="toast" id="toast" role="status" data-copied="{{ t.copied }}"></div>
 <script src="/static/app.js"></script>
 </body>

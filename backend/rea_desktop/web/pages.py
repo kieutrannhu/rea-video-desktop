@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
@@ -16,10 +19,11 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
+from markdown_it.common.utils import escapeHtml as escape_html
 
 from rea_desktop.core import connect, vlm
 from rea_desktop.core.errors import InvalidJobStateError, JobNotFoundError, ReaDesktopError
-from rea_desktop.core.i18n import local_time, made_label, stage_label, strings
+from rea_desktop.core.i18n import local_time, made_label, stage_label, strings, t
 from rea_desktop.core.info import app_info, notices_text
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import Job, JobOptions, JobStatus
@@ -27,13 +31,26 @@ from rea_desktop.core.results import load_result
 from rea_desktop.core.setup import SetupSnapshot
 from rea_desktop.web.context import WebContext
 
+log = logging.getLogger(__name__)
+
+CONNECT_DONE = {"desktop", "desktop_unchanged", "code", "codex", "codex_unchanged"}
+
 HERE = Path(__file__).parent
 STAGES = ["shots", "stems", "text", "classify", "speech", "report"]
 RECENT_ON_HOME = 3
+HTMX_STOP_POLLING = 286  # htmx stops an `every Ns` poll when it gets this status
 HISTORY_LIMIT = 200
 VLM_CHECK_LIMIT_S = 30  # the whole check, whatever the network does
 # Markdown from the core (remake plan) may quote text read from the video: raw HTML stays disabled.
 MD = MarkdownIt("commonmark", {"html": False, "linkify": False}).enable("table")
+
+
+def _image_as_text(renderer: Any, tokens: Any, idx: int, options: Any, env: Any) -> str:
+    # Images in the remake plan would load from the internet when the tab opens: show their alt text.
+    return escape_html(tokens[idx].content or "")
+
+
+MD.add_render_rule("image", _image_as_text)
 
 
 def safe_job_file(job_dir: Path, rel: str) -> Path:
@@ -51,7 +68,24 @@ def _without_title(markdown: str) -> str:
 
 
 def claude_command(job: Job) -> str:
-    return f'Viết prompt cho từng cảnh của video "{job.video_name}" trong rea-desktop (job {job.id})'
+    return t("claude_command", name=job.video_name, id=job.id)
+
+
+def _settings_msg(msg: str | None) -> str | None:
+    """Only messages the page knows; anything else in the URL shows nothing (not an empty green box)."""
+    if not msg:
+        return None
+    if msg.startswith("rebuilt_") and msg[8:].isdigit():
+        return msg
+    return msg if f"msg_{msg}" in strings() else None
+
+
+def clean_pasted_path(text: str) -> str:
+    """A path as people paste it: Windows "Copy as path" adds quotes, a macOS Terminal escapes spaces."""
+    path = text.strip().strip("\"'").strip()
+    if sys.platform != "win32":
+        path = path.replace("\\ ", " ")
+    return path
 
 
 def fmt_duration(seconds: float | None) -> str:
@@ -117,7 +151,7 @@ def build_router(ctx: WebContext) -> APIRouter:
     @router.get("/", response_class=HTMLResponse)
     async def analyze_page(request: Request) -> Response:
         if ctx.setup is not None and ctx.setup.needs_setup() and not ctx.setup.dismissed:
-            return RedirectResponse("/setup", status_code=303)
+            return RedirectResponse("/setup?first=1", status_code=303)
         with ctx.store() as store:
             recent = store.list(limit=RECENT_ON_HOME)
         return page(
@@ -135,7 +169,14 @@ def build_router(ctx: WebContext) -> APIRouter:
     async def setup_page(request: Request) -> HTMLResponse:
         if ctx.setup is not None and not ctx.setup.running and not ctx.setup.snapshot().ready:
             ctx.setup.start()  # opening the screen is enough: nothing to click to begin
-        return page(request, "setup.html", "", snap=_snap(), models_dir=ctx.paths.models_dir)
+        return page(
+            request,
+            "setup.html",
+            "",
+            snap=_snap(),
+            models_dir=ctx.paths.models_dir,
+            first=request.query_params.get("first") == "1",
+        )
 
     @router.get("/setup/status", response_class=HTMLResponse)
     async def setup_status(request: Request) -> Response:
@@ -143,7 +184,10 @@ def build_router(ctx: WebContext) -> APIRouter:
         clean = snap is not None and snap.ready and not snap.running and not snap.has_warnings
         if request.query_params.get("auto") == "1" and clean:
             return hx_redirect(request, "/")  # with warnings the user stays to read them, then clicks on
-        return partial(request, "partials/setup_items.html", snap=snap)
+        response = partial(request, "partials/setup_items.html", snap=snap)
+        if snap is None or not snap.running:
+            response.status_code = HTMX_STOP_POLLING  # nothing will change: keep the buttons still
+        return response
 
     @router.post("/setup/retry")
     async def setup_retry(request: Request) -> Response:
@@ -165,7 +209,7 @@ def build_router(ctx: WebContext) -> APIRouter:
         f = await form(request)
         if not ctx.models_ready():
             return partial(request, "partials/flash.html", kind="err", text=strings()["err_models_missing"])
-        path = (f.get("path") or "").strip()
+        path = clean_pasted_path(f.get("path") or "")
         if not path:
             return partial(request, "partials/flash.html", kind="err", text=strings()["err_no_video"])
         mode = f.get("prompt_mode", "claude")
@@ -173,13 +217,20 @@ def build_router(ctx: WebContext) -> APIRouter:
             return partial(request, "partials/flash.html", kind="err", text=strings()["err_vlm_missing"])
         options = JobOptions(use_vlm=mode == "vlm")
         try:
-            with ctx.store() as store:
-                job, created = store.create(Path(path), options, force=f.get("force") == "1")
+            job, created = await asyncio.to_thread(
+                _create, Path(path), options, f.get("force") == "1"
+            )  # reads the start of the video: keep the window responsive
         except ReaDesktopError as exc:
             return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        if not created and not job.status.finished:  # the same video is already queued or running
+            return hx_redirect(request, f"/jobs/{job.id}")
         if not created:
             return partial(request, "partials/duplicate.html", job=job, path=path, mode=mode)
         return hx_redirect(request, f"/jobs/{job.id}")
+
+    def _create(video: Path, options: JobOptions, force: bool) -> tuple[Job, bool]:
+        with ctx.store() as store:
+            return store.create(video, options, force=force)
 
     # ---- Progress (S2) and basic result -------------------------------------------------------------
 
@@ -189,7 +240,18 @@ def build_router(ctx: WebContext) -> APIRouter:
             job = get_job(store, job_id)
             out_dir = store.job_dir(job_id)
         if job.status is JobStatus.DONE:
-            result = load_result(out_dir)
+            try:
+                result = load_result(out_dir)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                log.warning("result of job %s unreadable: %s", job_id, exc)
+                return page(
+                    request,
+                    "error.html",
+                    "history",
+                    status_code=500,
+                    text=t("err_result_unreadable"),
+                    job=job,
+                )
             made_counts: dict[str, list[float]] = {}
             for shot in result.shots:
                 count = made_counts.setdefault(shot.made or "unknown", [0, 0.0])
@@ -212,7 +274,10 @@ def build_router(ctx: WebContext) -> APIRouter:
     @router.get("/jobs/{job_id}/progress", response_class=HTMLResponse)
     async def job_progress(request: Request, job_id: str) -> Response:
         with ctx.store() as store:
-            job = get_job(store, job_id)
+            try:
+                job = store.get(job_id)
+            except JobNotFoundError:  # deleted meanwhile (e.g. by the AI): stop polling
+                return Response(status_code=HTMX_STOP_POLLING)
         if job.status.finished:
             return hx_redirect(request, f"/jobs/{job_id}")
         return partial(request, "partials/progress.html", job=job)
@@ -230,10 +295,10 @@ def build_router(ctx: WebContext) -> APIRouter:
     async def retry_job(request: Request, job_id: str) -> Response:
         with ctx.store() as store:
             old = get_job(store, job_id)
-            try:
-                job, _ = store.create(Path(old.video_path), old.options, force=True)
-            except ReaDesktopError as exc:
-                return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        try:
+            job, _ = await asyncio.to_thread(_create, Path(old.video_path), old.options, True)
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
         return hx_redirect(request, f"/jobs/{job.id}")
 
     @router.post("/jobs/{job_id}/open-folder")
@@ -259,7 +324,12 @@ def build_router(ctx: WebContext) -> APIRouter:
             target = safe_job_file(store.job_dir(job_id), f.get("rel", ""))
         if ctx.save_file is None:
             raise HTTPException(409, "no native save dialog")
-        saved = ctx.save_file(target)
+        try:
+            # the native dialog waits for the user and the copy may be large: off the server thread
+            saved = await asyncio.to_thread(ctx.save_file, target)
+        except OSError as exc:
+            log.warning("save failed: %s", exc)
+            return partial(request, "partials/flash.html", kind="err", text=t("err_save_failed"))
         return (
             partial(request, "partials/flash.html", kind="ok", text=strings()["saved"])
             if saved
@@ -278,12 +348,16 @@ def build_router(ctx: WebContext) -> APIRouter:
     async def delete_job(request: Request, job_id: str) -> Response:
         with ctx.store() as store:
             get_job(store, job_id)
-            try:
-                store.delete(job_id)
-            except (InvalidJobStateError, OSError) as exc:
-                text = exc.message if isinstance(exc, ReaDesktopError) else strings()["err_delete_failed"]
-                return partial(request, "partials/flash.html", kind="err", text=text)
+        try:
+            await asyncio.to_thread(_delete, job_id)  # may wait for Windows to release open files
+        except (InvalidJobStateError, OSError) as exc:
+            text = exc.message if isinstance(exc, ReaDesktopError) else strings()["err_delete_failed"]
+            return partial(request, "partials/flash.html", kind="err", text=text)
         return hx_redirect(request, "/history?deleted=1")
+
+    def _delete(job_id: str) -> None:
+        with ctx.store() as store:
+            store.delete(job_id)
 
     # ---- History (S4) -------------------------------------------------------------------------------
 
@@ -323,18 +397,26 @@ def build_router(ctx: WebContext) -> APIRouter:
     @router.get("/connect", response_class=HTMLResponse)
     async def connect_page(request: Request) -> HTMLResponse:
         seen = connect.last_seen(ctx.paths.data)
+        cli = await asyncio.to_thread(ctx.claude_cli)
         return page(
             request,
             "connect.html",
             "connect",
+            is_windows=sys.platform == "win32",
             desktop_status=connect.claude_desktop_status(ctx.claude_config()),
             desktop_config_path=ctx.claude_config(),
             desktop_snippet=connect.claude_desktop_snippet(),
+            code_status=connect.claude_code_status(cli, ctx.claude_code_config()),
             code_command=connect.claude_code_command(),
+            codex_status=connect.codex_status(ctx.codex_config()),
+            codex_config_path=ctx.codex_config(),
             codex_snippet=connect.codex_snippet(),
             last_seen=seen,
-            done=request.query_params.get("done"),
+            done=done if (done := request.query_params.get("done")) in CONNECT_DONE else None,
         )
+
+    def _connected(request: Request, app: str) -> Response:
+        return hx_redirect(request, f"/connect?done={app}")
 
     @router.post("/connect/claude-desktop")
     async def connect_claude_desktop(request: Request) -> Response:
@@ -342,9 +424,29 @@ def build_router(ctx: WebContext) -> APIRouter:
             got = connect.add_to_claude_desktop(ctx.claude_config())
         except ReaDesktopError as exc:
             return partial(request, "partials/flash.html", kind="err", text=exc.message)
-        return hx_redirect(
-            request, f"/connect?done={'unchanged' if got['result'] == 'unchanged' else 'added'}"
-        )
+        return _connected(request, "desktop_unchanged" if got["result"] == "unchanged" else "desktop")
+
+    @router.post("/connect/claude-code")
+    async def connect_claude_code(request: Request) -> Response:
+        cli = await asyncio.to_thread(ctx.claude_cli)
+        if cli is None:
+            return partial(request, "partials/flash.html", kind="err", text=t("connect_code_missing"))
+        try:
+            await asyncio.to_thread(connect.add_to_claude_code, cli)
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            log.warning("claude mcp add failed: %s", exc)
+            return partial(request, "partials/flash.html", kind="err", text=t("connect_code_failed"))
+        return _connected(request, "code")
+
+    @router.post("/connect/codex")
+    async def connect_codex(request: Request) -> Response:
+        try:
+            got = connect.add_to_codex(ctx.codex_config())
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        return _connected(request, "codex_unchanged" if got["result"] == "unchanged" else "codex")
 
     @router.get("/settings", response_class=HTMLResponse)
     async def settings_page(request: Request) -> HTMLResponse:
@@ -361,7 +463,7 @@ def build_router(ctx: WebContext) -> APIRouter:
             used=used,
             info=app_info(),
             notices_html=MD.render(_without_title(notices_text())),
-            msg=request.query_params.get("msg"),
+            msg=_settings_msg(request.query_params.get("msg")),
         )
 
     @router.post("/settings/vlm")

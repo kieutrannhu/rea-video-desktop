@@ -7,11 +7,14 @@ import json
 from pathlib import Path
 from typing import Any
 
+from rea_desktop.adapters.corelock import with_core_lock
+
 
 def _breakdown(out: Path) -> dict[str, Any]:
     return json.loads((out / "breakdown.json").read_text(encoding="utf-8"))
 
 
+@with_core_lock
 def build_review(out: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     """(tasks, answer template) exactly as the core builds them."""
     from rea_video.i18n import set_lang
@@ -22,6 +25,7 @@ def build_review(out: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     return build_tasks(b, str(out))
 
 
+@with_core_lock
 def apply_review(out: Path, answers: dict[str, Any], by: str) -> dict[str, Any]:
     """Merge answers into breakdown.json and rewrite every report (breakdown, VIDEO.md, report.html).
 

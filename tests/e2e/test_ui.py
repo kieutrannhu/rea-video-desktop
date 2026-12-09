@@ -56,7 +56,14 @@ def _start(tmp_paths: AppPaths, tmp_path: Path, child: object) -> Iterator[App]:
     cfg.write_text(json.dumps({"mcpServers": {"other": {"command": "x"}}}), encoding="utf-8")
     opened: list[Path] = []
     ctx = WebContext(
-        paths=tmp_paths, open_folder=opened.append, vlm_configured=lambda: False, claude_config=lambda: cfg
+        paths=tmp_paths,
+        open_folder=opened.append,
+        vlm_configured=lambda: False,
+        claude_config=lambda: cfg,
+        # never the real Claude Code / Codex of this computer
+        claude_cli=lambda: None,
+        claude_code_config=lambda: tmp_path / "claude-code.json",
+        codex_config=lambda: tmp_path / "codex" / "config.toml",
     )
     server, port = start_server(TOKEN, ctx)
     stop = threading.Event()
@@ -183,7 +190,7 @@ def test_cancel_with_own_confirm_dialog(page: Page, slow_app: App, video: Path) 
     expect(page.locator("main").get_by_text("Cắt cảnh")).to_be_visible()
     page.wait_for_timeout(2500)  # let the polled block refresh at least once
     page.get_by_role("button", name="Huỷ", exact=True).click()
-    page.get_by_role("dialog").get_by_role("button", name="OK").click()
+    page.get_by_role("dialog").get_by_role("button", name="Đồng ý").click()
     expect(page.get_by_text("Đã huỷ phân tích video này.")).to_be_visible(timeout=15_000)
 
 
@@ -206,7 +213,7 @@ def test_history_search_and_delete(
     dialog.get_by_role("button", name="Thôi").click()
     expect(rows).to_have_count(1)
     rows.first.get_by_role("button", name="Xoá").click()
-    page.get_by_role("dialog").get_by_role("button", name="OK").click()
+    page.get_by_role("dialog").get_by_role("button", name="Đồng ý").click()
     expect(page.get_by_text("Đã chuyển kết quả vào Thùng rác")).to_be_visible()
     assert len(trashed) == 1 and video.is_file()
 
@@ -224,10 +231,12 @@ def test_sidebar_collapse_persists(page: Page, app: App) -> None:
 
 def test_connect_page_adds_to_claude_desktop(page: Page, app: App) -> None:
     _open(page, app, "/connect")
-    expect(page.get_by_text("claude mcp add rea-desktop")).to_be_visible()
-    page.get_by_role("button", name="Thêm vào Claude Desktop").click()
-    page.get_by_role("dialog").get_by_role("button", name="OK").click()
-    expect(page.get_by_text("Đã thêm rea-desktop vào Claude Desktop")).to_be_visible()
+    expect(page.get_by_text("Chưa thấy Claude Code")).to_be_visible()
+    page.get_by_text("Tự làm bằng tay").first.click()  # the manual snippet is one click away
+    expect(page.get_by_text('"mcpServers"')).to_be_visible()
+    page.get_by_role("button", name="Kết nối").first.click()
+    page.get_by_role("dialog").get_by_role("button", name="Đồng ý").click()
+    expect(page.get_by_text("Đã kết nối rea-desktop với Claude Desktop")).to_be_visible()
     data = json.loads(app.claude_config.read_text(encoding="utf-8"))
     assert set(data["mcpServers"]) == {"other", "rea-desktop"}
 
