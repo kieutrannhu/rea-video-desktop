@@ -24,7 +24,7 @@ sent to that service. The only other network use is the one-time download of the
 
 ## Install
 
-> Installers will be published on the [Releases page](https://github.com/kieutrannhu/rea-desktop/releases).
+> Installers will be published on the [Releases page](https://github.com/kieutrannhu/rea-video-desktop/releases).
 
 | | |
 |---|---|

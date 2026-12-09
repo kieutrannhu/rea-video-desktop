@@ -23,7 +23,7 @@ và modelscope.cn, có kiểm tra SHA-256). Không có telemetry.
 
 ## Cài đặt
 
-> Bộ cài sẽ được đăng ở trang [Releases](https://github.com/kieutrannhu/rea-desktop/releases).
+> Bộ cài sẽ được đăng ở trang [Releases](https://github.com/kieutrannhu/rea-video-desktop/releases).
 
 | | |
 |---|---|

@@ -52,7 +52,7 @@ Cập nhật lần cuối: 09/12/2026
 
 ## Ngoại lệ đã đồng ý
 
-- 21/11/2026: Chủ dự án chọn đưa code lên GitHub (repo riêng tư `kieutrannhu/rea-desktop`) để máy Windows của GitHub tự build bản cài (`.github/workflows/build-windows.yml` chạy `scripts/build_windows.ps1`). CI mới có Windows; macOS vẫn build tay bằng `scripts/build_mac.sh` (máy Mac của GitHub tính phí gấp 10). Bản cài chưa ký số, kèm hướng dẫn bấm qua cảnh báo. Nơi phát hành: Google Drive.
+- 21/11/2026: Chủ dự án chọn đưa code lên GitHub (repo riêng tư `kieutrannhu/rea-desktop`, nay là `kieutrannhu/rea-video-desktop` (public)) để máy Windows của GitHub tự build bản cài (`.github/workflows/build-windows.yml` chạy `scripts/build_windows.ps1`). CI mới có Windows; macOS vẫn build tay bằng `scripts/build_mac.sh` (máy Mac của GitHub tính phí gấp 10). Bản cài chưa ký số, kèm hướng dẫn bấm qua cảnh báo. Nơi phát hành: Google Drive.
 - 20/11/2026 (tối): Chủ dự án giao cho Claude tự làm chức năng 3 (MCP + Kết nối AI) **không cần duyệt từng bước**, tự kiểm thử thay (dùng Playwright nếu được), mục tiêu là sản phẩm tốt. Claude commit trên nhánh `feat/mcp`, không push, không gộp vào `main`, không sửa file cấu hình Claude thật của chủ dự án. Báo cáo đầy đủ khi chủ dự án quay lại.
 - 19/11/2026: Trong Bước 5, Claude được tự commit 3 mốc (tài liệu + quy tắc; `vendor/rea-video`; khung dự án) khi mỗi mốc kiểm tra đạt, rồi báo lại. Không push. Commit đầu tiên nằm trên `main` (bắt buộc để có lịch sử git); phần còn lại làm trên nhánh `chore/project-setup`.
 
