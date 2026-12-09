@@ -6,7 +6,7 @@ import json
 import logging
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -38,7 +38,7 @@ class Settings(BaseModel):
     max_concurrent_jobs: int = Field(default=1, ge=1, le=2)
     default_lang: Literal["en", "zh"] = "en"
     vlm: VlmSettings = Field(default_factory=VlmSettings)
-    ui_language: Literal["vi"] = "vi"
+    ui_language: Literal["en", "vi"] = "en"
     ui: UiSettings = Field(default_factory=UiSettings)
 
 
@@ -47,18 +47,53 @@ class SettingsLoad(BaseModel):
     broken_backup: str | None = None  # set when the old file could not be read and was set aside
 
 
+def _drop(raw: dict[str, Any], loc: tuple[int | str, ...]) -> bool:
+    """Remove the value at loc (a pydantic error location) from raw. False if it was not there."""
+    node: Any = raw
+    for key in loc[:-1]:
+        if not isinstance(node, dict) or key not in node:
+            return False
+        node = node[key]
+    if isinstance(node, dict) and loc and loc[-1] in node:
+        del node[loc[-1]]
+        return True
+    return False
+
+
+def _salvage(raw: dict[str, Any]) -> Settings:
+    """Validate, dropping only the fields that fail (a value written by a newer or older version, or a
+    hand edit), so one bad field never throws away the VLM address and the rest."""
+    for _ in range(50):
+        try:
+            return Settings.model_validate(raw)
+        except ValidationError as exc:
+            dropped = [e["loc"] for e in exc.errors() if _drop(raw, tuple(e["loc"]))]
+            if not dropped:
+                raise
+            log.warning("settings.json: ignored invalid fields %s", dropped)
+    return Settings()
+
+
 def load_settings(path: Path) -> SettingsLoad:
-    if not path.is_file():
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return SettingsLoad(settings=Settings())
+    except OSError as exc:  # Windows: being replaced by another process right now; use defaults this time
+        log.warning("settings.json not readable now: %s", exc)
         return SettingsLoad(settings=Settings())
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        raw = json.loads(text)
         if not isinstance(raw, dict):
             raise ValueError("settings.json is not an object")
-        return SettingsLoad(settings=Settings.model_validate(raw))
+        return SettingsLoad(settings=_salvage(raw))
     except (ValueError, ValidationError) as exc:
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
         backup = path.with_name(f"{path.name}.broken-{stamp}")
-        path.replace(backup)
+        try:
+            path.replace(backup)
+        except OSError:  # another process set it aside first
+            return SettingsLoad(settings=Settings())
         log.warning("settings.json unreadable (%s), moved to %s", exc, backup.name)
         return SettingsLoad(settings=Settings(), broken_backup=backup.name)
 

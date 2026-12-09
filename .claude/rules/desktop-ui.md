@@ -31,7 +31,7 @@ paths:
 
 ## Chữ hiển thị
 
-- Mọi chuỗi để trong `web/i18n/vi.json` (sẵn sàng thêm `en.json`). Không viết chuỗi tiếng Việt thẳng trong template.
+- Mọi chuỗi để trong `web/i18n/en.json` và `web/i18n/vi.json` (mặc định tiếng Anh, chọn trong Cài đặt). Thêm câu mới thì thêm vào cả hai file; test `tests/web/test_english.py` bắt chỗ thiếu. Không viết chữ thẳng trong template hay trong thông báo lỗi ở `core/`: dùng `t("khoá")`.
 - Thông báo lỗi nói cho người dùng biết **làm gì tiếp**, không chỉ báo "lỗi".
 - Không hiển thị nguyên văn log tiếng Trung của lõi.
 

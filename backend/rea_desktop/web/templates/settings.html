@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ t.settings_title }}</h1>
+{% if msg %}
+<div class="note ok flash" role="status">
+  {% if msg.startswith("rebuilt_") %}{{ t.msg_rebuilt.format(n=msg[8:]) }}{% else %}{{ t["msg_" ~ msg] }}{% endif %}
+</div>
+{% endif %}
+
+<section class="card section">
+  <h2 class="first">{{ t.vlm_title }}
+    <span class="st {{ 'ok' if vlm_status.complete else 'mutedst' }}">{{ t.vlm_status_on if vlm_status.complete else t.vlm_status_off }}</span></h2>
+  <p class="small">{{ t.vlm_intro }}</p>
+  <div class="note warn small">{{ t.vlm_warning }}</div>
+  {% if vlm_status.from_env and not vlm_status.complete %}<p class="small muted">{{ t.vlm_status_env }}</p>{% endif %}
+  <form id="vlm-form" hx-post="/settings/vlm" hx-target="#dialog" autocomplete="off">
+    <label class="row"><input type="checkbox" name="enabled" value="1"{% if s.vlm.enabled %} checked{% endif %}> {{ t.vlm_enabled }}</label>
+    <label class="f">{{ t.vlm_base_url }}
+      <input type="text" name="base_url" value="{{ s.vlm.base_url }}" placeholder="https://generativelanguage.googleapis.com/v1beta/openai" spellcheck="false"></label>
+    <label class="f">{{ t.vlm_model }}
+      <input type="text" name="model" value="{{ s.vlm.model }}" placeholder="gemini-2.5-flash" spellcheck="false"></label>
+    <label class="f">{{ t.vlm_media }}
+      <select name="media">
+        {% for m in ("both", "video", "frames") %}<option value="{{ m }}"{% if s.vlm.media == m %} selected{% endif %}>{{ t["vlm_media_" ~ m] }}</option>{% endfor %}
+      </select></label>
+    <label class="f">{{ t.vlm_api_key }}
+      {# The stored key is never sent back to the page: the field is always empty. #}
+      <input type="password" name="api_key" value="" autocomplete="new-password" spellcheck="false"
+             placeholder="{{ '••••••••' if vlm_status.has_key else '' }}"></label>
+    <p class="small muted">{{ t.vlm_key_saved if vlm_status.has_key else t.vlm_key_none }} {{ t.vlm_key_where }}</p>
+    <div class="row">
+      <button class="btn primary" type="submit">{{ t.vlm_save }}</button>
+      <button class="btn" type="button" hx-post="/settings/vlm/test" hx-include="#vlm-form" hx-target="#dialog"
+              hx-indicator="#vlm-testing" hx-disabled-elt="this">{{ t.vlm_test }}</button>
+      <span id="vlm-testing" class="htmx-indicator muted small" role="status">{{ t.vlm_testing }}</span>
+      {% if vlm_status.has_key %}
+      <button class="btn" type="button" hx-post="/settings/vlm/delete-key" hx-target="#dialog"
+              hx-confirm="{{ t.vlm_delete_confirm }}">{{ t.vlm_delete_key }}</button>
+      {% endif %}
+    </div>
+    <p class="small muted">{{ t.vlm_test_note }}</p>
+  </form>
+</section>
+
+<section class="card section">
+  <h2 class="first">{{ t.general_title }}</h2>
+  <form hx-post="/settings/general" hx-target="#dialog" class="row bottom">
+    <label class="f">{{ t.general_language }}
+      <select name="ui_language">
+        <option value="en"{% if s.ui_language == "en" %} selected{% endif %}>English</option>
+        <option value="vi"{% if s.ui_language == "vi" %} selected{% endif %}>Tiếng Việt</option>
+      </select></label>
+    <label class="f">{{ t.general_max_jobs }}
+      <select name="max_concurrent_jobs">
+        <option value="1"{% if s.max_concurrent_jobs == 1 %} selected{% endif %}>{{ t.general_max_jobs_1 }}</option>
+        <option value="2"{% if s.max_concurrent_jobs == 2 %} selected{% endif %}>{{ t.general_max_jobs_2 }}</option>
+      </select></label>
+    <button class="btn" type="submit">{{ t.vlm_save }}</button>
+  </form>
+</section>
+
+<section class="card section">
+  <h2 class="first">{{ t.data_title }}</h2>
+  <p class="small wrap">{{ t.data_where.format(path=data_dir, size=used | size) }}</p>
+  <div class="row">
+    <button class="btn" hx-post="/settings/open-data" hx-swap="none">{{ t.open_folder }}</button>
+    <a class="btn" href="/setup">{{ t.settings_check_models }}</a>
+    <button class="btn" hx-post="/settings/rebuild-history" hx-target="#dialog" hx-confirm="{{ t.data_rebuild_confirm }}">{{ t.data_rebuild }}</button>
+  </div>
+</section>
+
+<section class="card section">
+  <h2 class="first">{{ t.about_title }}</h2>
+  <table class="kv">
+    <tr><th>{{ t.about_app }}</th><td>{{ info.app_version }}</td></tr>
+    <tr><th>{{ t.about_core }}</th><td>rea-video {{ info.core.package_version }} ({{ info.core.commit }}) · Apache-2.0</td></tr>
+    <tr><th>{{ t.about_python }}</th><td>{{ info.python }}</td></tr>
+    <tr><th>{{ t.about_platform }}</th><td>{{ info.platform }}</td></tr>
+  </table>
+  <details>
+    <summary>{{ t.licenses_title }}</summary>
+    <div class="md">{{ notices_html | safe }}{# our own file, markdown with raw HTML disabled #}</div>
+  </details>
+</section>
+{% endblock %}

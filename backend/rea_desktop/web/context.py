@@ -2,34 +2,37 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from rea_desktop.core.connect import claude_desktop_config_path
+from rea_desktop.core import vlm
+from rea_desktop.core.connect import (
+    claude_code_config_path,
+    claude_desktop_config_path,
+    codex_config_path,
+    find_claude_cli,
+)
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.paths import AppPaths
 from rea_desktop.core.proc import open_in_file_manager
 from rea_desktop.core.settings import Settings, load_settings, save_settings
-
-VLM_ENV = ("REA_VLM_BASE_URL", "REA_VLM_API_KEY", "REA_VLM_MODEL")
-
-
-def vlm_configured_from_env() -> bool:
-    # Until the Settings screen exists (keyring), the VLM is available only through REA_VLM_* variables.
-    return all(os.environ.get(k) for k in VLM_ENV)
+from rea_desktop.core.setup import ModelSetup
 
 
 @dataclass
 class WebContext:
     paths: AppPaths
     open_folder: Callable[[Path], None] = open_in_file_manager
-    vlm_configured: Callable[[], bool] = vlm_configured_from_env
+    vlm_configured: Callable[[], bool] | None = None  # None: read Settings + keychain
     # Native "Save as" for job files; None in a plain browser, where the page offers a download link instead.
     save_file: Callable[[Path], bool] | None = None
     claude_config: Callable[[], Path] = claude_desktop_config_path
+    claude_cli: Callable[[], Path | None] = find_claude_cli
+    claude_code_config: Callable[[], Path] = claude_code_config_path
+    codex_config: Callable[[], Path] = codex_config_path
+    setup: ModelSetup | None = None  # first-run model downloads; None = treat models as present (tests, MCP)
     extra: dict[str, object] = field(default_factory=dict)
 
     @contextmanager
@@ -40,6 +43,12 @@ class WebContext:
             yield s
         finally:
             s.close()
+
+    def models_ready(self) -> bool:
+        return self.setup is None or self.setup.snapshot().ready
+
+    def vlm_ready(self) -> bool:
+        return self.vlm_configured() if self.vlm_configured is not None else vlm.ready(self.paths)
 
     def settings(self) -> Settings:
         return load_settings(self.paths.settings_file).settings

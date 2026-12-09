@@ -3,8 +3,12 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
+import keyring
+import keyring.backend
+import keyring.errors
 import pytest
 
+from rea_desktop.core.i18n import using_lang
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.paths import AppPaths
 
@@ -12,11 +16,22 @@ REPO = Path(__file__).resolve().parents[1]
 SAMPLE_VIDEOS = REPO / "vendor" / "rea-video" / "docs" / "cases" / "videos"
 
 
+@pytest.fixture(autouse=True)
+def vietnamese_ui() -> Iterator[None]:
+    """Most tests check the Vietnamese texts; English has its own tests (tests/web/test_english.py)."""
+    with using_lang("vi"):
+        yield
+
+
 @pytest.fixture
 def tmp_paths(tmp_path: Path) -> AppPaths:
     # A Vietnamese name with spaces on purpose (rules: cross-platform.md / testing.md).
     root = tmp_path / "Dữ liệu thử nghiệm"
-    return AppPaths(data=root / "data", cache=root / "cache", config=root / "config", logs=root / "logs")
+    paths = AppPaths(data=root / "data", cache=root / "cache", config=root / "config", logs=root / "logs")
+    # the window follows settings.json: Vietnamese here, like the tests expect (the app default is English)
+    paths.settings_file.parent.mkdir(parents=True, exist_ok=True)
+    paths.settings_file.write_text('{"ui_language": "vi"}', encoding="utf-8")
+    return paths
 
 
 @pytest.fixture
@@ -32,3 +47,35 @@ def video(tmp_path: Path) -> Path:
     p = tmp_path / "Video quảng cáo nước ép.mp4"
     p.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"x" * 1000)
     return p
+
+
+class MemoryKeyring(keyring.backend.KeyringBackend):
+    """Tests must never read or write the developer's real Keychain / Credential Manager."""
+
+    priority = 1  # type: ignore[assignment]
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.items: dict[tuple[str, str], str] = {}
+
+    def get_password(self, service: str, username: str) -> str | None:
+        return self.items.get((service, username))
+
+    def set_password(self, service: str, username: str, password: str) -> None:
+        self.items[(service, username)] = password
+
+    def delete_password(self, service: str, username: str) -> None:
+        if (service, username) not in self.items:
+            raise keyring.errors.PasswordDeleteError(username)
+        del self.items[(service, username)]
+
+
+@pytest.fixture(autouse=True)
+def memory_keyring(monkeypatch: pytest.MonkeyPatch) -> Iterator[MemoryKeyring]:
+    previous = keyring.get_keyring()
+    kr = MemoryKeyring()
+    keyring.set_keyring(kr)
+    for k in ("REA_VLM_BASE_URL", "REA_VLM_API_KEY", "REA_VLM_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    yield kr
+    keyring.set_keyring(previous)

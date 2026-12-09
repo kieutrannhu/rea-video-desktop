@@ -1,13 +1,13 @@
 # Trạng thái dự án rea-desktop
 
-Cập nhật lần cuối: 20/11/2026
+Cập nhật lần cuối: 09/12/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-A đã nghiệm thu trên Mac; chờ quyết định gộp nhánh và kế hoạch MVP-B)**
+**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-B: B1–B3 đã nghiệm thu; B4 bộ cài Windows: file Setup đã build và tự kiểm đạt trên máy Windows của GitHub, chờ thử trên máy Windows thật)**
 
 ### Tiếp tục từ đây
 
-1. Chủ dự án quyết định gộp `feat/mcp` (đã chứa `feat/job-engine` và `feat/ui-analyze-history`, nối tiếp nhau) vào `main`.
-2. Trình kế hoạch MVP-B: Cài đặt + API key VLM (F8), Khởi tạo lần đầu (F9), đóng gói Mac + Windows, kiểm thử trên Windows.
+1. MVP-B đã duyệt (20/11/2026), làm theo thứ tự: **B1** Cài đặt (F8) → **B2** Khởi tạo lần đầu (F9) → **B3** bộ cài Mac (.app + .dmg, chưa ký) → **B4** bộ cài Windows (script PowerShell build trên máy Windows thật, ra .zip) → **B5** kiểm chứng 3 điểm treo của MVP-A (đo mạng, SRT trong CapCut/Premiere, VLM nếu có key).
+2. Quyết định đã chốt: thử Windows bằng máy thật (không dùng GitHub); đóng kèm ffmpeg bản GPL (lõi cần libx264) như chương trình riêng, kèm thông báo giấy phép + link mã nguồn.
 
 ### Đối chiếu tiêu chí nghiệm thu MVP-A (PRD mục 6, trên Mac chip Apple)
 
@@ -52,11 +52,27 @@ Cập nhật lần cuối: 20/11/2026
 
 ## Ngoại lệ đã đồng ý
 
+- 21/11/2026: Chủ dự án chọn đưa code lên GitHub (repo riêng tư `kieutrannhu/rea-desktop`, nay là `kieutrannhu/rea-video-desktop` (public)) để máy Windows của GitHub tự build bản cài (`.github/workflows/build-windows.yml` chạy `scripts/build_windows.ps1`). CI mới có Windows; macOS vẫn build tay bằng `scripts/build_mac.sh` (máy Mac của GitHub tính phí gấp 10). Bản cài chưa ký số, kèm hướng dẫn bấm qua cảnh báo. Nơi phát hành: Google Drive.
 - 20/11/2026 (tối): Chủ dự án giao cho Claude tự làm chức năng 3 (MCP + Kết nối AI) **không cần duyệt từng bước**, tự kiểm thử thay (dùng Playwright nếu được), mục tiêu là sản phẩm tốt. Claude commit trên nhánh `feat/mcp`, không push, không gộp vào `main`, không sửa file cấu hình Claude thật của chủ dự án. Báo cáo đầy đủ khi chủ dự án quay lại.
 - 19/11/2026: Trong Bước 5, Claude được tự commit 3 mốc (tài liệu + quy tắc; `vendor/rea-video`; khung dự án) khi mỗi mốc kiểm tra đạt, rồi báo lại. Không push. Commit đầu tiên nằm trên `main` (bắt buộc để có lịch sử git); phần còn lại làm trên nhánh `chore/project-setup`.
 
 ## Nhật ký thay đổi trạng thái
 
+- 09/12/2026: Theo yêu cầu của chủ dự án: đẩy code lên GitHub (repo đã public), mở PR vào `main`, thêm CI/CD: `build-mac` (máy Mac của GitHub, miễn phí vì repo public) và `build-windows` build + kiểm tra bộ cài; tag `v*` chạy `release` tạo bản phát hành **nháp** kèm hai bộ cài và `SHA256SUMS` (chủ dự án bấm Publish mới phát hành). Đây là phần U1 của F10 trừ chữ ký số. Bộ cài Windows ưu tiên tiếng Anh, tiếng Việt khi Windows dùng tiếng Việt; .dmg có hướng dẫn mở lần đầu bằng cả hai thứ tiếng.
+- 09/12/2026: Bản tiếng Anh (nhánh `feat/english-ui`), theo quyết định của chủ dự án: giao diện Anh + Việt, **mặc định tiếng Anh**, đổi ở Cài đặt (người dùng cũ có sẵn `"vi"` trong settings.json nên vẫn thấy tiếng Việt). 57 thông báo lỗi trong `core/` chuyển vào file ngôn ngữ; lỗi đã lưu của job cũ được dịch lại theo mã lỗi; MCP luôn trả lời AI bằng tiếng Anh. README.md tiếng Anh (GitHub hiện mặc định) + README.vi.md, có ảnh chụp màn hình. Danh sách giấy phép bên thứ ba chuyển sang tiếng Anh. Chờ nghiệm thu.
+- 09/12/2026: Chủ dự án duyệt hướng đi F10 (cập nhật app): bộ cài trên GitHub Releases, repo sẽ chuyển public; mặc định báo + bấm "Cập nhật", có tuỳ chọn tự động cập nhật. Kế hoạch: `docs/plan-auto-update.md`. Chưa viết code.
+- 09/12/2026: Theo phản hồi của chủ dự án sau khi thử Windows thật: (1) Claude Desktop bản Microsoft Store lưu cấu hình ở `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude`, app nay tìm đúng chỗ này trước. (2) Màn Kết nối AI: mỗi ứng dụng (Claude Desktop, Claude Code, Codex) có một nút "Kết nối", app tự ghi cấu hình (có sao lưu, không đụng mục khác); cách làm tay giấu trong "Tự làm bằng tay". (3) Rà toàn bộ mã nguồn bằng 3 lượt soát độc lập, sửa các lỗi tiềm ẩn: huỷ đúng lúc job xong làm mất kết quả; huỷ job đang chờ bị tranh với worker bên kia; máy ngủ dậy bị báo lỗi nhầm job đang chạy; worker gặp lỗi bỏ rơi tiến trình phân tích; tắt MCP để lại phân tích chạy mồ côi; một ô cài đặt lạ làm mất cả file cài đặt; dải cảnh "1-999999999" làm sập MCP; bấm đúp tạo 2 job; hộp Lưu làm đứng cửa sổ; link trong kế hoạch làm lại chiếm cửa sổ app; ảnh từ internet tự tải; dán đường dẫn có ngoặc kép bị từ chối; chữ chỉ đúng cho Mac hiện trên Windows. Test: 194 nhanh, 22 Playwright. Chưa build lại bộ cài Windows.
+- 21/11/2026: B4: build Windows trên GitHub Actions đạt 14/14 bước (lần 3): test nhanh + 4 test lõi thật (lần 2), đóng gói, phân tích video tên tiếng Việt, 0 cửa sổ console qua 2417 lần thấy ffmpeg, MCP stdio, cửa sổ mở và chỉ nghe 127.0.0.1, Setup (Inno Setup, tiếng Việt, không cần Admin) cài im lặng / chạy / gỡ đạt. File `rea-desktop-setup-0.1.0-windows-x64.exe` 162 MB, SHA-256 `f7335f9c99354a931c527c5c970aee0be3650058dbaeda6c259d6ba8d22e9488`. Lần 1–2 tìm ra và sửa 6 lỗi chỉ có trên Windows. Chưa thử bằng người thật trên máy Windows thật.
+- 20/11/2026: B4 code xong trên Mac (nhánh `feat/mvp-b-packaging-mac`): bản vá ẩn cửa sổ console cho tiến trình con trên Windows, cặp `rea-desktop.exe` + `rea-desktop-cli.exe`, kiểm tra WebView2, spec PyInstaller Windows, ffmpeg 8.1.1 của gyan.dev (GPL v3, SHA-256 ghim), `scripts/build_windows.ps1`, hướng dẫn `docs/build-windows.md`. Chưa chạy trên Windows: chờ chủ dự án chạy script và gửi `build-report.txt`.
+- 20/11/2026: B3 được nghiệm thu (chủ dự án cài từ .dmg) và commit.
+- 20/11/2026: B3 bộ cài Mac xong trên nhánh `feat/mvp-b-packaging-mac`, chờ nghiệm thu: ffmpeg 8.1.1 + x264 tự build (chỉ liên kết thư viện macOS), .app 362 MB, .dmg 162 MB. Thử như máy mới (HOME trống, PATH không Homebrew): analyze tự tải model và xong trong 94 s; MCP qua stdio của bản cài đạt; cửa sổ mở, server chỉ nghe 127.0.0.1, màn Khởi tạo tải trong app.
+- 20/11/2026: Bản vá: lõi không còn tải lại model người nói (~28 MB) ở mỗi lần phân tích sau khi đã biết file sai checksum. Chạy thật 2 lần: lần 2 không tải, nhanh hơn ~10 s.
+- 20/11/2026: B2 được nghiệm thu và commit.
+- 20/11/2026: B2 (màn Khởi tạo lần đầu) xong trên nhánh `feat/mvp-b-settings`, chờ nghiệm thu. Tải thật 6 model vào thư mục trống: 457 MB trong 36 giây, model người nói báo cảnh báo như dự kiến. 138 test nhanh, 22 Playwright, 4 lõi thật.
+- 20/11/2026: B1 được nghiệm thu: chủ dự án nhập key Gemini thật, "Kiểm tra kết nối" báo kết nối được (sau bản sửa IPv4).
+- 20/11/2026: Chủ dự án báo "Kiểm tra kết nối" VLM không hiện gì. Nguyên nhân: mạng có IPv6 không dùng được, urllib thử 8 địa chỉ IPv6 trước (20 s mỗi cái) → vài phút im lặng; cùng lỗi sẽ làm treo tải model và gọi VLM của lõi. Sửa: ưu tiên IPv4 cho mọi tiến trình (`core/net.py`), giới hạn kiểm tra 30 s, hiện "Đang kiểm tra…", báo đúng key sai của Gemini (lỗi 400), gợi ý địa chỉ Gemini dạng OpenAI.
+- 20/11/2026: B1 (màn hình Cài đặt, VLM với key trong Keychain, giấy phép bên thứ ba) xong trên nhánh `feat/mvp-b-settings`, chờ nghiệm thu: 127 test nhanh, 20 Playwright, 4 lõi thật.
+- 20/11/2026: Gộp `feat/mcp` vào `main` (fast-forward). Duyệt kế hoạch MVP-B, bắt đầu B1 trên nhánh `feat/mvp-b-settings`.
 - 20/11/2026: Chức năng 3 được nghiệm thu: chủ dự án kết nối Claude thật, Claude phân tích và soát video (`grok-video…mp4`, ghi "claude"). MVP-A đủ chức năng trên Mac; còn 3 điểm chưa kiểm chứng (VLM, SRT trong CapCut/Premiere, đo kết nối mạng).
 - 20/11/2026 (đêm): Claude tự làm chức năng 3 theo ủy quyền. Tìm và sửa 4 lỗi trong lúc tự kiểm thử: `get_shot` không trả được ảnh; database mới bị "locked" khi nhiều nơi mở cùng lúc lần đầu; ghi `job.json` đồng thời đụng nhau; nút Sao chép hiện chữ lạ. Phát hiện lõi bỏ qua câu trả lời soát thiếu `label_probs` → app báo lỗi rõ cho AI thay vì tự điền.
 - 20/11/2026: Phần 4b được nghiệm thu (chủ dự án thử Sao chép câu lệnh, Lưu file) và commit, cùng bản sửa lỗi treo.

@@ -50,10 +50,10 @@ def test_patch_refuses_changed_core_signature() -> None:
 
 
 def test_apply_patches_targets_real_core() -> None:
-    from rea_video import media, pipeline
+    from rea_video import media, pipeline, speakers
 
     patches._applied = False
-    original = media.extract_frames
+    original, original_speakers = media.extract_frames, speakers.ensure_models
     try:
         patches.apply_patches()
         assert media.extract_frames is pipeline.extract_frames
@@ -61,6 +61,7 @@ def test_apply_patches_targets_real_core() -> None:
     finally:
         media.extract_frames = original
         pipeline.extract_frames = original
+        speakers.ensure_models = original_speakers  # leave the core as other tests expect it
         patches._applied = False
 
 
@@ -104,3 +105,71 @@ def test_read_summary_fields(tmp_path: Path) -> None:
     (tmp_path / "breakdown.json").write_text(json.dumps(b), encoding="utf-8")
     s = read_summary(tmp_path)
     assert s["shot_count"] == 10 and s["made_summary"] == {"code_render": 0.5864, "ai_video": 0.4136}
+
+
+def test_speaker_model_is_not_downloaded_again_after_a_checksum_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (20/11/2026): every analysis re-downloaded the ~28 MB speaker model, then rejected it."""
+    import os
+    import time
+
+    from rea_desktop.adapters.patches import SPEAKER_MARKER, guarded_speaker_models
+
+    monkeypatch.setenv("REA_VIDEO_MODELS", str(tmp_path))
+    calls: list[int] = []
+
+    def broken() -> object:
+        calls.append(1)
+        raise OSError("checksum mismatch for 3dspeaker.onnx (28281165 bytes); delete it and retry")
+
+    guarded = guarded_speaker_models(broken)
+    with pytest.raises(OSError, match="checksum mismatch"):
+        guarded()
+    assert len(calls) == 1 and (tmp_path / SPEAKER_MARKER).is_file()
+    for _ in range(3):  # later analyses: no download at all
+        with pytest.raises(OSError, match="skipped"):
+            guarded()
+    assert len(calls) == 1
+    with pytest.raises(OSError, match="checksum mismatch"):
+        guarded(force=True)  # the setup screen's Retry always tries
+    assert len(calls) == 2
+    week_ago = time.time() - 8 * 24 * 3600
+    os.utime(tmp_path / SPEAKER_MARKER, (week_ago, week_ago))
+    with pytest.raises(OSError, match="checksum mismatch"):
+        guarded()  # a week later: try once more, the source may be fixed
+    assert len(calls) == 3
+
+    def fixed() -> str:
+        calls.append(1)
+        return "ok"
+
+    assert guarded_speaker_models(fixed)(force=True) == "ok"
+    assert not (tmp_path / SPEAKER_MARKER).exists()  # works again: forget the failure
+
+
+def test_other_errors_do_not_mark_the_model_bad(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from rea_desktop.adapters.patches import SPEAKER_MARKER, guarded_speaker_models
+
+    monkeypatch.setenv("REA_VIDEO_MODELS", str(tmp_path))
+
+    def offline() -> object:
+        raise OSError("<urlopen error timed out>")
+
+    with pytest.raises(OSError, match="timed out"):
+        guarded_speaker_models(offline)()
+    assert not (tmp_path / SPEAKER_MARKER).exists()  # a network blip must not disable speakers for a week
+
+
+def test_apply_patches_guards_the_real_speaker_download() -> None:
+    from rea_video import media, pipeline, speakers
+
+    patches._applied = False
+    originals = (media.extract_frames, speakers.ensure_models)
+    try:
+        patches.apply_patches()
+        assert getattr(speakers.ensure_models, "__wrapped__", None) is originals[1]
+    finally:
+        media.extract_frames = pipeline.extract_frames = originals[0]
+        speakers.ensure_models = originals[1]
+        patches._applied = False

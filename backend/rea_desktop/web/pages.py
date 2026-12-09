@@ -6,30 +6,62 @@ request. Responses to htmx requests use the HX-Redirect header instead of HTTP r
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import logging
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
+from markdown_it.common.utils import escapeHtml as escape_html
 
-from rea_desktop.core import connect
+from rea_desktop.core import connect, vlm
 from rea_desktop.core.errors import InvalidJobStateError, JobNotFoundError, ReaDesktopError
-from rea_desktop.core.i18n import local_time, made_label, stage_label, strings
+from rea_desktop.core.i18n import (
+    LANGS,
+    as_lang,
+    current_lang,
+    job_error_text,
+    local_time,
+    made_label,
+    set_lang,
+    stage_label,
+    strings,
+    t,
+)
+from rea_desktop.core.info import app_info, notices_text
 from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import Job, JobOptions, JobStatus
 from rea_desktop.core.results import load_result
+from rea_desktop.core.setup import SetupSnapshot
 from rea_desktop.web.context import WebContext
+
+log = logging.getLogger(__name__)
+
+CONNECT_DONE = {"desktop", "desktop_unchanged", "code", "codex", "codex_unchanged"}
 
 HERE = Path(__file__).parent
 STAGES = ["shots", "stems", "text", "classify", "speech", "report"]
 RECENT_ON_HOME = 3
+HTMX_STOP_POLLING = 286  # htmx stops an `every Ns` poll when it gets this status
 HISTORY_LIMIT = 200
+VLM_CHECK_LIMIT_S = 30  # the whole check, whatever the network does
 # Markdown from the core (remake plan) may quote text read from the video: raw HTML stays disabled.
 MD = MarkdownIt("commonmark", {"html": False, "linkify": False}).enable("table")
+
+
+def _image_as_text(renderer: Any, tokens: Any, idx: int, options: Any, env: Any) -> str:
+    # Images in the remake plan would load from the internet when the tab opens: show their alt text.
+    return escape_html(tokens[idx].content or "")
+
+
+MD.add_render_rule("image", _image_as_text)
 
 
 def safe_job_file(job_dir: Path, rel: str) -> Path:
@@ -41,8 +73,30 @@ def safe_job_file(job_dir: Path, rel: str) -> Path:
     return target
 
 
+def _without_title(markdown: str) -> str:
+    """The page already titles the section; drop the file's own '# …' first line."""
+    return markdown.split("\n", 1)[1] if markdown.startswith("# ") else markdown
+
+
 def claude_command(job: Job) -> str:
-    return f'Viết prompt cho từng cảnh của video "{job.video_name}" trong rea-desktop (job {job.id})'
+    return t("claude_command", name=job.video_name, id=job.id)
+
+
+def _settings_msg(msg: str | None) -> str | None:
+    """Only messages the page knows; anything else in the URL shows nothing (not an empty green box)."""
+    if not msg:
+        return None
+    if msg.startswith("rebuilt_") and msg[8:].isdigit():
+        return msg
+    return msg if f"msg_{msg}" in strings() else None
+
+
+def clean_pasted_path(text: str) -> str:
+    """A path as people paste it: Windows "Copy as path" adds quotes, a macOS Terminal escapes spaces."""
+    path = text.strip().strip("\"'").strip()
+    if sys.platform != "win32":
+        path = path.replace("\\ ", " ")
+    return path
 
 
 def fmt_duration(seconds: float | None) -> str:
@@ -77,7 +131,11 @@ def hx_redirect(request: Request, url: str) -> Response:
 
 
 def build_router(ctx: WebContext) -> APIRouter:
-    router = APIRouter()
+    async def use_settings_language() -> None:
+        # async on purpose: it runs in the request's own task, so the language reaches the handler
+        set_lang(ctx.settings().ui_language)
+
+    router = APIRouter(dependencies=[Depends(use_settings_language)])
     templates = Jinja2Templates(directory=HERE / "templates")
     env = templates.env
     env.filters.update(
@@ -87,11 +145,16 @@ def build_router(ctx: WebContext) -> APIRouter:
         stage=stage_label,
         pct=lambda v: f"{(v or 0):.0%}",
     )
-    env.globals.update(made_mix=made_mix, made_label=made_label, STAGES=STAGES)
+    env.globals.update(made_mix=made_mix, made_label=made_label, STAGES=STAGES, job_error_text=job_error_text)
 
     def page(request: Request, name: str, active: str, status_code: int = 200, **data: Any) -> HTMLResponse:
         settings = ctx.settings()
-        base = {"t": strings(), "active": active, "sidebar_collapsed": settings.ui.sidebar_collapsed}
+        base = {
+            "t": strings(),
+            "lang": current_lang(),
+            "active": active,
+            "sidebar_collapsed": settings.ui.sidebar_collapsed,
+        }
         return templates.TemplateResponse(request, name, {**base, **data}, status_code=status_code)
 
     def partial(request: Request, name: str, **data: Any) -> HTMLResponse:
@@ -106,29 +169,88 @@ def build_router(ctx: WebContext) -> APIRouter:
     # ---- Analyze (S1) -------------------------------------------------------------------------------
 
     @router.get("/", response_class=HTMLResponse)
-    async def analyze_page(request: Request) -> HTMLResponse:
+    async def analyze_page(request: Request) -> Response:
+        if ctx.setup is not None and ctx.setup.needs_setup() and not ctx.setup.dismissed:
+            return RedirectResponse("/setup?first=1", status_code=303)
         with ctx.store() as store:
             recent = store.list(limit=RECENT_ON_HOME)
-        return page(request, "analyze.html", "analyze", recent=recent, vlm_ok=ctx.vlm_configured())
+        return page(
+            request,
+            "analyze.html",
+            "analyze",
+            recent=recent,
+            vlm_ok=ctx.vlm_ready(),
+            models_ok=ctx.models_ready(),
+        )
+
+    # ---- First-run setup (S0) ------------------------------------------------------------------------
+
+    @router.get("/setup", response_class=HTMLResponse)
+    async def setup_page(request: Request) -> HTMLResponse:
+        if ctx.setup is not None and not ctx.setup.running and not ctx.setup.snapshot().ready:
+            ctx.setup.start()  # opening the screen is enough: nothing to click to begin
+        return page(
+            request,
+            "setup.html",
+            "",
+            snap=_snap(),
+            models_dir=ctx.paths.models_dir,
+            first=request.query_params.get("first") == "1",
+        )
+
+    @router.get("/setup/status", response_class=HTMLResponse)
+    async def setup_status(request: Request) -> Response:
+        snap = _snap()
+        clean = snap is not None and snap.ready and not snap.running and not snap.has_warnings
+        if request.query_params.get("auto") == "1" and clean:
+            return hx_redirect(request, "/")  # with warnings the user stays to read them, then clicks on
+        response = partial(request, "partials/setup_items.html", snap=snap)
+        if snap is None or not snap.running:
+            response.status_code = HTMX_STOP_POLLING  # nothing will change: keep the buttons still
+        return response
+
+    @router.post("/setup/retry")
+    async def setup_retry(request: Request) -> Response:
+        if ctx.setup is not None:
+            ctx.setup.start()
+        return hx_redirect(request, "/setup")
+
+    @router.post("/setup/dismiss")
+    async def setup_dismiss(request: Request) -> Response:
+        if ctx.setup is not None:
+            ctx.setup.dismiss()
+        return hx_redirect(request, "/")
+
+    def _snap() -> SetupSnapshot | None:
+        return ctx.setup.snapshot() if ctx.setup is not None else None
 
     @router.post("/jobs")
     async def create_job(request: Request) -> Response:
         f = await form(request)
-        path = (f.get("path") or "").strip()
+        if not ctx.models_ready():
+            return partial(request, "partials/flash.html", kind="err", text=strings()["err_models_missing"])
+        path = clean_pasted_path(f.get("path") or "")
         if not path:
             return partial(request, "partials/flash.html", kind="err", text=strings()["err_no_video"])
         mode = f.get("prompt_mode", "claude")
-        if mode == "vlm" and not ctx.vlm_configured():
+        if mode == "vlm" and not ctx.vlm_ready():
             return partial(request, "partials/flash.html", kind="err", text=strings()["err_vlm_missing"])
         options = JobOptions(use_vlm=mode == "vlm")
         try:
-            with ctx.store() as store:
-                job, created = store.create(Path(path), options, force=f.get("force") == "1")
+            job, created = await asyncio.to_thread(
+                _create, Path(path), options, f.get("force") == "1"
+            )  # reads the start of the video: keep the window responsive
         except ReaDesktopError as exc:
             return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        if not created and not job.status.finished:  # the same video is already queued or running
+            return hx_redirect(request, f"/jobs/{job.id}")
         if not created:
             return partial(request, "partials/duplicate.html", job=job, path=path, mode=mode)
         return hx_redirect(request, f"/jobs/{job.id}")
+
+    def _create(video: Path, options: JobOptions, force: bool) -> tuple[Job, bool]:
+        with ctx.store() as store:
+            return store.create(video, options, force=force)
 
     # ---- Progress (S2) and basic result -------------------------------------------------------------
 
@@ -138,7 +260,18 @@ def build_router(ctx: WebContext) -> APIRouter:
             job = get_job(store, job_id)
             out_dir = store.job_dir(job_id)
         if job.status is JobStatus.DONE:
-            result = load_result(out_dir)
+            try:
+                result = load_result(out_dir)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                log.warning("result of job %s unreadable: %s", job_id, exc)
+                return page(
+                    request,
+                    "error.html",
+                    "history",
+                    status_code=500,
+                    text=t("err_result_unreadable"),
+                    job=job,
+                )
             made_counts: dict[str, list[float]] = {}
             for shot in result.shots:
                 count = made_counts.setdefault(shot.made or "unknown", [0, 0.0])
@@ -161,7 +294,10 @@ def build_router(ctx: WebContext) -> APIRouter:
     @router.get("/jobs/{job_id}/progress", response_class=HTMLResponse)
     async def job_progress(request: Request, job_id: str) -> Response:
         with ctx.store() as store:
-            job = get_job(store, job_id)
+            try:
+                job = store.get(job_id)
+            except JobNotFoundError:  # deleted meanwhile (e.g. by the AI): stop polling
+                return Response(status_code=HTMX_STOP_POLLING)
         if job.status.finished:
             return hx_redirect(request, f"/jobs/{job_id}")
         return partial(request, "partials/progress.html", job=job)
@@ -179,10 +315,10 @@ def build_router(ctx: WebContext) -> APIRouter:
     async def retry_job(request: Request, job_id: str) -> Response:
         with ctx.store() as store:
             old = get_job(store, job_id)
-            try:
-                job, _ = store.create(Path(old.video_path), old.options, force=True)
-            except ReaDesktopError as exc:
-                return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        try:
+            job, _ = await asyncio.to_thread(_create, Path(old.video_path), old.options, True)
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
         return hx_redirect(request, f"/jobs/{job.id}")
 
     @router.post("/jobs/{job_id}/open-folder")
@@ -208,7 +344,12 @@ def build_router(ctx: WebContext) -> APIRouter:
             target = safe_job_file(store.job_dir(job_id), f.get("rel", ""))
         if ctx.save_file is None:
             raise HTTPException(409, "no native save dialog")
-        saved = ctx.save_file(target)
+        try:
+            # the native dialog waits for the user and the copy may be large: off the server thread
+            saved = await asyncio.to_thread(ctx.save_file, target)
+        except OSError as exc:
+            log.warning("save failed: %s", exc)
+            return partial(request, "partials/flash.html", kind="err", text=t("err_save_failed"))
         return (
             partial(request, "partials/flash.html", kind="ok", text=strings()["saved"])
             if saved
@@ -227,12 +368,16 @@ def build_router(ctx: WebContext) -> APIRouter:
     async def delete_job(request: Request, job_id: str) -> Response:
         with ctx.store() as store:
             get_job(store, job_id)
-            try:
-                store.delete(job_id)
-            except (InvalidJobStateError, OSError) as exc:
-                text = exc.message if isinstance(exc, ReaDesktopError) else strings()["err_delete_failed"]
-                return partial(request, "partials/flash.html", kind="err", text=text)
+        try:
+            await asyncio.to_thread(_delete, job_id)  # may wait for Windows to release open files
+        except (InvalidJobStateError, OSError) as exc:
+            text = exc.message if isinstance(exc, ReaDesktopError) else strings()["err_delete_failed"]
+            return partial(request, "partials/flash.html", kind="err", text=text)
         return hx_redirect(request, "/history?deleted=1")
+
+    def _delete(job_id: str) -> None:
+        with ctx.store() as store:
+            store.delete(job_id)
 
     # ---- History (S4) -------------------------------------------------------------------------------
 
@@ -255,7 +400,9 @@ def build_router(ctx: WebContext) -> APIRouter:
             active = [j for j in store.list(limit=50) if not j.status.finished]
         running = next((j for j in active if j.status is JobStatus.RUNNING), None)
         queued = sum(1 for j in active if j.status is JobStatus.QUEUED)
-        return partial(request, "partials/sidebar_running.html", running=running, queued=queued)
+        snap = _snap()
+        setup = snap if snap is not None and snap.running else None
+        return partial(request, "partials/sidebar_running.html", running=running, queued=queued, setup=setup)
 
     @router.post("/ui/sidebar")
     async def set_sidebar(request: Request) -> Response:
@@ -270,18 +417,26 @@ def build_router(ctx: WebContext) -> APIRouter:
     @router.get("/connect", response_class=HTMLResponse)
     async def connect_page(request: Request) -> HTMLResponse:
         seen = connect.last_seen(ctx.paths.data)
+        cli = await asyncio.to_thread(ctx.claude_cli)
         return page(
             request,
             "connect.html",
             "connect",
+            is_windows=sys.platform == "win32",
             desktop_status=connect.claude_desktop_status(ctx.claude_config()),
             desktop_config_path=ctx.claude_config(),
             desktop_snippet=connect.claude_desktop_snippet(),
+            code_status=connect.claude_code_status(cli, ctx.claude_code_config()),
             code_command=connect.claude_code_command(),
+            codex_status=connect.codex_status(ctx.codex_config()),
+            codex_config_path=ctx.codex_config(),
             codex_snippet=connect.codex_snippet(),
             last_seen=seen,
-            done=request.query_params.get("done"),
+            done=done if (done := request.query_params.get("done")) in CONNECT_DONE else None,
         )
+
+    def _connected(request: Request, app: str) -> Response:
+        return hx_redirect(request, f"/connect?done={app}")
 
     @router.post("/connect/claude-desktop")
     async def connect_claude_desktop(request: Request) -> Response:
@@ -289,12 +444,119 @@ def build_router(ctx: WebContext) -> APIRouter:
             got = connect.add_to_claude_desktop(ctx.claude_config())
         except ReaDesktopError as exc:
             return partial(request, "partials/flash.html", kind="err", text=exc.message)
-        return hx_redirect(
-            request, f"/connect?done={'unchanged' if got['result'] == 'unchanged' else 'added'}"
-        )
+        return _connected(request, "desktop_unchanged" if got["result"] == "unchanged" else "desktop")
+
+    @router.post("/connect/claude-code")
+    async def connect_claude_code(request: Request) -> Response:
+        cli = await asyncio.to_thread(ctx.claude_cli)
+        if cli is None:
+            return partial(request, "partials/flash.html", kind="err", text=t("connect_code_missing"))
+        try:
+            await asyncio.to_thread(connect.add_to_claude_code, cli)
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            log.warning("claude mcp add failed: %s", exc)
+            return partial(request, "partials/flash.html", kind="err", text=t("connect_code_failed"))
+        return _connected(request, "code")
+
+    @router.post("/connect/codex")
+    async def connect_codex(request: Request) -> Response:
+        try:
+            got = connect.add_to_codex(ctx.codex_config())
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        return _connected(request, "codex_unchanged" if got["result"] == "unchanged" else "codex")
 
     @router.get("/settings", response_class=HTMLResponse)
     async def settings_page(request: Request) -> HTMLResponse:
-        return page(request, "coming_soon.html", "settings", title=strings()["nav_settings"])
+        settings = ctx.settings()
+        with ctx.store() as store:
+            used = sum(j.result_bytes or 0 for j in store.list(limit=100_000))
+        return page(
+            request,
+            "settings.html",
+            "settings",
+            s=settings,
+            vlm_status=vlm.status(settings),
+            data_dir=ctx.paths.data,
+            used=used,
+            info=app_info(),
+            notices_html=MD.render(_without_title(notices_text())),
+            msg=_settings_msg(request.query_params.get("msg")),
+        )
+
+    @router.post("/settings/vlm")
+    async def save_vlm(request: Request) -> Response:
+        f = await form(request)
+        settings = ctx.settings()
+        enabled = f.get("enabled") == "1"
+        base_url = (f.get("base_url") or "").strip()
+        model = (f.get("model") or "").strip()
+        try:
+            if base_url:
+                base_url = vlm.normalize_base_url(base_url)
+            if enabled and not (base_url and model):
+                raise vlm.VlmConfigError(strings()["vlm_need_fields"])
+            if f.get("api_key", "").strip():
+                vlm.set_api_key(f["api_key"])
+            if enabled and vlm.get_api_key() is None:
+                raise vlm.VlmConfigError(strings()["vlm_need_key"])
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        settings.vlm.enabled = enabled
+        settings.vlm.base_url = base_url
+        settings.vlm.model = model
+        if f.get("media") in ("both", "video", "frames"):
+            settings.vlm.media = f["media"]  # type: ignore[assignment]
+        ctx.save_settings(settings)
+        return hx_redirect(request, "/settings?msg=vlm_saved")
+
+    @router.post("/settings/vlm/test")
+    async def test_vlm(request: Request) -> Response:
+        f = await form(request)
+        key = (f.get("api_key") or "").strip() or vlm.get_api_key()
+        if not key:
+            return partial(request, "partials/flash.html", kind="err", text=strings()["vlm_need_key"])
+        base_url, model = f.get("base_url") or "", (f.get("model") or "").strip()
+        try:
+            text = await asyncio.wait_for(
+                asyncio.to_thread(vlm.check_connection, base_url, model, key), timeout=VLM_CHECK_LIMIT_S
+            )
+        except ReaDesktopError as exc:
+            return partial(request, "partials/flash.html", kind="err", text=exc.message)
+        except TimeoutError:
+            return partial(request, "partials/flash.html", kind="err", text=strings()["vlm_test_timeout"])
+        return partial(request, "partials/flash.html", kind="ok", text=text)
+
+    @router.post("/settings/vlm/delete-key")
+    async def delete_vlm_key(request: Request) -> Response:
+        vlm.delete_api_key()
+        settings = ctx.settings()
+        settings.vlm.enabled = False
+        ctx.save_settings(settings)
+        return hx_redirect(request, "/settings?msg=key_deleted")
+
+    @router.post("/settings/general")
+    async def save_general(request: Request) -> Response:
+        f = await form(request)
+        settings = ctx.settings()
+        if f.get("max_concurrent_jobs") in ("1", "2"):
+            settings.max_concurrent_jobs = int(f["max_concurrent_jobs"])
+        if f.get("ui_language") in LANGS:
+            settings.ui_language = as_lang(f["ui_language"])
+        ctx.save_settings(settings)
+        return hx_redirect(request, "/settings?msg=general_saved")
+
+    @router.post("/settings/rebuild-history")
+    async def rebuild_history(request: Request) -> Response:
+        with ctx.store() as store:
+            n = store.rebuild_from_job_json()
+        return hx_redirect(request, f"/settings?msg=rebuilt_{n}")
+
+    @router.post("/settings/open-data")
+    async def open_data(request: Request) -> Response:
+        ctx.open_folder(ctx.paths.data)
+        return Response(status_code=204)
 
     return router

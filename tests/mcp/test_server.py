@@ -67,9 +67,12 @@ def test_analyze_creates_job_and_dedupes(server: MCPServer, video: Path, tmp_pat
     first = as_json(call(server, "analyze_video", path=str(video)))
     assert first["created"] is True and first["status"] == "queued"
     again = as_json(call(server, "analyze_video", path=str(video)))
-    assert again["created"] is True  # first one is not done yet, so it is not reused
+    # an AI retrying the call while the first is still queued gets the same job, not a second analysis
+    assert again["created"] is False and again["job_id"] == first["job_id"]
     jobs = as_json(call(server, "list_jobs"))["jobs"]
-    assert len(jobs) == 2 and last_seen(tmp_paths.data)
+    assert len(jobs) == 1 and last_seen(tmp_paths.data)
+    with pytest.raises(ToolError, match="not a full path"):
+        call(server, "analyze_video", path="clip.mp4")
 
 
 def test_finished_video_is_reused_unless_forced(server: MCPServer, video: Path, done_job: str) -> None:
@@ -80,7 +83,7 @@ def test_finished_video_is_reused_unless_forced(server: MCPServer, video: Path, 
 
 
 def test_errors_are_readable_tool_errors(server: MCPServer, tmp_path: Path) -> None:
-    with pytest.raises(ToolError, match="Không tìm thấy file video"):
+    with pytest.raises(ToolError, match="Video file not found"):
         call(server, "analyze_video", path=str(tmp_path / "không có.mp4"))
     with pytest.raises(ToolError, match="job_not_found"):
         call(server, "get_job", job_id="nope")
@@ -96,7 +99,7 @@ def test_wait_job_returns_on_timeout(server: MCPServer, video: Path) -> None:
 
 def test_reading_tools_on_unfinished_job_are_refused(server: MCPServer, video: Path) -> None:
     job = as_json(call(server, "analyze_video", path=str(video)))
-    with pytest.raises(ToolError, match="chưa phân tích xong"):
+    with pytest.raises(ToolError, match="has not finished"):
         call(server, "get_overview", job_id=job["job_id"])
 
 
@@ -118,7 +121,7 @@ def test_get_shot_returns_text_and_small_image(server: MCPServer, done_job: str)
 
     img = Image.open(io.BytesIO(base64.b64decode(result.content[1].data)))
     assert max(img.size) <= 1024 and img.format == "JPEG"
-    with pytest.raises(ToolError, match="Không có cảnh 9"):
+    with pytest.raises(ToolError, match="There is no shot 9"):
         call(server, "get_shot", job_id=done_job, shot=9)
 
 
@@ -167,31 +170,31 @@ def test_review_tools_validate_and_merge_batches(
 
     with pytest.raises(ToolError, match="shot_099"):
         call(server, "submit_review", job_id=done_job, answers={"shots": [{"id": "shot_099"}]})
-    with pytest.raises(ToolError, match="replication phải là object"):
+    with pytest.raises(ToolError, match="replication must be an object"):
         call(
             server,
             "submit_review",
             job_id=done_job,
             answers={"shots": [{"id": "shot_001", "replication": "x"}]},
         )
-    with pytest.raises(ToolError, match="Trường không hợp lệ"):
+    with pytest.raises(ToolError, match="Unknown fields"):
         call(server, "submit_review", job_id=done_job, answers={"oops": 1})
 
-    with pytest.raises(ToolError, match="thiếu label_probs"):
+    with pytest.raises(ToolError, match="label_probs is missing"):
         call(
             server,
             "submit_review",
             job_id=done_job,
             answers={"shots": [{"id": "shot_001", "replication": {"video_prompt_en": "x"}}]},
         )
-    with pytest.raises(ToolError, match="nhãn không hợp lệ"):
+    with pytest.raises(ToolError, match="invalid labels"):
         call(
             server,
             "submit_review",
             job_id=done_job,
             answers={"shots": [{"id": "shot_001", "label_probs": {"cartoon": 1}}]},
         )
-    with pytest.raises(ToolError, match="không âm"):
+    with pytest.raises(ToolError, match="non-negative"):
         call(
             server,
             "submit_review",

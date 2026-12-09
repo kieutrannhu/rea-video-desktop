@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,10 @@ log = logging.getLogger(__name__)
 
 # Patch 2 in vendor/PATCHES.md. ffmpeg 8.1.1 handled 100 frames per select= expression and failed at 138.
 MAX_FRAMES_PER_CALL = 50
+
+# Patch 3 in vendor/PATCHES.md: the speaker-embedding model's published file no longer matches the core's SHA-256.
+SPEAKER_MARKER = ".speaker-model-checksum-failed"
+SPEAKER_RETRY_AFTER_S = 7 * 24 * 3600
 
 _applied = False
 
@@ -53,6 +58,50 @@ def chunked_extract_frames(original: Callable[..., list[Path]]) -> Callable[...,
     return extract_frames
 
 
+def guarded_speaker_models(original: Callable[[], Any]) -> Callable[..., Any]:
+    """Wrap speakers.ensure_models: after a checksum mismatch, skip the ~28 MB re-download on every analysis.
+
+    The core catches the error and reports the analysis without speakers, exactly as before; it just stops
+    downloading a file it will reject. A marker in the models folder remembers the failure; after a week the
+    download is tried again (the source may be fixed). force=True (the setup screen's Retry) always tries.
+    """
+
+    def ensure_models(force: bool = False) -> Any:
+        from rea_video import speakers
+        from rea_video.stems import models_dir
+
+        root = models_dir()
+        marker = root / SPEAKER_MARKER
+        have = (root / speakers.EMB_NAME).is_file()
+        if (
+            not force
+            and not have
+            and marker.is_file()
+            and time.time() - marker.stat().st_mtime < SPEAKER_RETRY_AFTER_S
+        ):
+            raise OSError("speaker model skipped: its download failed the checksum earlier (retried weekly)")
+        try:
+            got = original()
+        except OSError as exc:
+            if "checksum mismatch" in str(exc):
+                root.mkdir(parents=True, exist_ok=True)
+                marker.write_text(str(exc)[:300], encoding="utf-8")
+            raise
+        marker.unlink(missing_ok=True)
+        return got
+
+    ensure_models.__wrapped__ = original  # type: ignore[attr-defined]
+    return ensure_models
+
+
+def speaker_models_for_setup() -> Any:
+    """The setup screen's download: a real attempt every time, recording the result for later analyses."""
+    from rea_video import speakers
+
+    original = getattr(speakers.ensure_models, "__wrapped__", speakers.ensure_models)
+    return guarded_speaker_models(original)(force=True)
+
+
 def apply_patches() -> None:
     """Apply all patches once, in the worker process, before calling the core."""
     global _applied
@@ -67,4 +116,9 @@ def apply_patches() -> None:
         media.extract_frames = patched
         pipeline.extract_frames = patched  # pipeline imported the name directly
         log.info("patched rea_video extract_frames (max %d frames per ffmpeg call)", MAX_FRAMES_PER_CALL)
+    from rea_video import speakers
+
+    if getattr(speakers.ensure_models, "__wrapped__", None) is None:
+        _check_signature(speakers.ensure_models, [])
+        speakers.ensure_models = guarded_speaker_models(speakers.ensure_models)
     _applied = True

@@ -3,7 +3,7 @@
 <h1>{{ t.analyze_title }}</h1>
 <p class="sub">{{ t.analyze_sub }}</p>
 
-<form id="analyze-form" hx-post="/jobs" hx-target="#dialog" hx-swap="innerHTML">
+<form id="analyze-form" hx-post="/jobs" hx-target="#dialog" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]">
   <div class="drop" id="drop">
     <strong>{{ t.drop_title }}</strong>
     {{ t.drop_or }} <button class="btn sm" type="button" id="pick">{{ t.pick_file }}</button>
@@ -25,7 +25,8 @@
       <span><b>{{ t.prompt_none }}</b><br><span class="muted small">{{ t.prompt_none_hint }}</span></span></label>
     <span class="muted small">{{ t.report_lang_note }}</span>
   </fieldset>
-  <button class="btn primary" type="submit">{{ t.analyze_button }}</button>
+  {% if not models_ok %}<div class="note warn small">{{ t.models_missing_note }} <a href="/setup">{{ t.setup_title }}</a></div>{% endif %}
+  <button class="btn primary" type="submit"{% if not models_ok %} disabled{% endif %}>{{ t.analyze_button }}</button>
 </form>
 
 <h2>{{ t.recent }}</h2>

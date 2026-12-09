@@ -143,7 +143,11 @@ def test_report_iframe_is_sandboxed_without_scripts(client: TestClient, done_job
 def test_job_files_are_served_and_traversal_blocked(
     client: TestClient, done_job: str, tmp_paths: AppPaths
 ) -> None:
-    assert client.get(f"/jobs/{done_job}/files/packaging/subtitles.srt").text.startswith("1\n")
+    assert (
+        client.get(f"/jobs/{done_job}/files/packaging/subtitles.srt")
+        .text.replace("\r\n", "\n")
+        .startswith("1\n")
+    )
     (tmp_paths.data / "secret.txt").write_text("secret", encoding="utf-8")
     for bad in ("../../secret.txt", "..%2F..%2Fsecret.txt", "/etc/hosts", "nope.txt"):
         assert client.get(f"/jobs/{done_job}/files/{bad}").status_code == 404, bad

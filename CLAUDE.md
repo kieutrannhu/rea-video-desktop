@@ -80,6 +80,6 @@ Nằm trong `.claude/rules/`, Claude Code tự nạp: file có `paths:` ở đ�
 
 ## Cách làm việc với chủ dự án
 
-- Trao đổi bằng **tiếng Việt**. Code, tên biến, tên hàm, log và commit message viết bằng **tiếng Anh**. Giao diện tiếng Việt (chuỗi để trong file i18n, sẵn sàng thêm tiếng Anh). Báo cáo của lõi giữ tiếng Anh.
+- Trao đổi bằng **tiếng Việt**. Code, tên biến, tên hàm, log và commit message viết bằng **tiếng Anh**. Giao diện tiếng Anh (mặc định) và tiếng Việt: mọi chuỗi để trong `web/i18n/en.json` và `vi.json`, hai file phải đủ câu như nhau. Cổng MCP trả lời AI bằng tiếng Anh. Báo cáo của lõi giữ tiếng Anh.
 - Việc lớn (đổi kiến trúc, thêm phụ thuộc, đổi định dạng dữ liệu đã lưu, xoá file) thì hỏi trước.
 - Báo cáo đúng sự thật: test fail thì nói fail và dán lỗi; bước nào chưa chạy, chưa thử trên Windows thì nói rõ.

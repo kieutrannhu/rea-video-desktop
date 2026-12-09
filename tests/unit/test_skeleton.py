@@ -41,3 +41,10 @@ def test_core_is_importable_at_pinned_commit() -> None:
 def test_mcp_lists_info_tool() -> None:
     tools = asyncio.run(server.list_tools())
     assert "get_app_info" in {t.name for t in tools}
+
+
+def test_finder_process_serial_argument_is_ignored() -> None:
+    from rea_desktop.cli import _clean_argv
+
+    assert _clean_argv(["-psn_0_12345"]) == []
+    assert _clean_argv(["analyze", "x.mp4", "-psn_0_1"]) == ["analyze", "x.mp4"]

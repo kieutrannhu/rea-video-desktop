@@ -56,7 +56,14 @@ def _start(tmp_paths: AppPaths, tmp_path: Path, child: object) -> Iterator[App]:
     cfg.write_text(json.dumps({"mcpServers": {"other": {"command": "x"}}}), encoding="utf-8")
     opened: list[Path] = []
     ctx = WebContext(
-        paths=tmp_paths, open_folder=opened.append, vlm_configured=lambda: False, claude_config=lambda: cfg
+        paths=tmp_paths,
+        open_folder=opened.append,
+        vlm_configured=lambda: False,
+        claude_config=lambda: cfg,
+        # never the real Claude Code / Codex of this computer
+        claude_cli=lambda: None,
+        claude_code_config=lambda: tmp_path / "claude-code.json",
+        codex_config=lambda: tmp_path / "codex" / "config.toml",
     )
     server, port = start_server(TOKEN, ctx)
     stop = threading.Event()
@@ -183,7 +190,7 @@ def test_cancel_with_own_confirm_dialog(page: Page, slow_app: App, video: Path) 
     expect(page.locator("main").get_by_text("Cắt cảnh")).to_be_visible()
     page.wait_for_timeout(2500)  # let the polled block refresh at least once
     page.get_by_role("button", name="Huỷ", exact=True).click()
-    page.get_by_role("dialog").get_by_role("button", name="OK").click()
+    page.get_by_role("dialog").get_by_role("button", name="Đồng ý").click()
     expect(page.get_by_text("Đã huỷ phân tích video này.")).to_be_visible(timeout=15_000)
 
 
@@ -206,7 +213,7 @@ def test_history_search_and_delete(
     dialog.get_by_role("button", name="Thôi").click()
     expect(rows).to_have_count(1)
     rows.first.get_by_role("button", name="Xoá").click()
-    page.get_by_role("dialog").get_by_role("button", name="OK").click()
+    page.get_by_role("dialog").get_by_role("button", name="Đồng ý").click()
     expect(page.get_by_text("Đã chuyển kết quả vào Thùng rác")).to_be_visible()
     assert len(trashed) == 1 and video.is_file()
 
@@ -224,10 +231,12 @@ def test_sidebar_collapse_persists(page: Page, app: App) -> None:
 
 def test_connect_page_adds_to_claude_desktop(page: Page, app: App) -> None:
     _open(page, app, "/connect")
-    expect(page.get_by_text("claude mcp add rea-desktop")).to_be_visible()
-    page.get_by_role("button", name="Thêm vào Claude Desktop").click()
-    page.get_by_role("dialog").get_by_role("button", name="OK").click()
-    expect(page.get_by_text("Đã thêm rea-desktop vào Claude Desktop")).to_be_visible()
+    expect(page.get_by_text("Chưa thấy Claude Code")).to_be_visible()
+    page.get_by_text("Tự làm bằng tay").first.click()  # the manual snippet is one click away
+    expect(page.get_by_text('"mcpServers"')).to_be_visible()
+    page.get_by_role("button", name="Kết nối").first.click()
+    page.get_by_role("dialog").get_by_role("button", name="Đồng ý").click()
+    expect(page.get_by_text("Đã kết nối rea-desktop với Claude Desktop")).to_be_visible()
     data = json.loads(app.claude_config.read_text(encoding="utf-8"))
     assert set(data["mcpServers"]) == {"other", "rea-desktop"}
 
@@ -250,3 +259,72 @@ def test_every_page_renders_cleanly(page: Page, app: App, video: Path) -> None:
 def _expected(text: str) -> bool:
     # The core's report.html may contain scripts; the sandboxed frame refusing them is the point.
     return "frame is sandboxed and the 'allow-scripts' permission is not set" in text
+
+
+def test_settings_vlm_flow(page: Page, tmp_paths: AppPaths) -> None:
+    from rea_desktop.core import vlm
+    from tests.fake_vlm import fake_vlm
+
+    # real Settings + (in-memory) keychain decide whether the VLM is ready
+    server, port = start_server(TOKEN, WebContext(paths=tmp_paths, open_folder=lambda p: None))
+    base = f"http://127.0.0.1:{port}"
+    try:
+        with fake_vlm() as fv:
+            page.goto(f"{base}/?token={TOKEN}")
+            expect(page.get_by_role("radio", name="Bằng VLM trong app")).to_be_disabled()
+            page.goto(f"{base}/settings")
+            expect(page.get_by_text("Đang tắt")).to_be_visible()
+            page.get_by_label("Bật VLM").check()
+            page.get_by_label("Địa chỉ dịch vụ").fill(fv.base_url)
+            page.get_by_label("Tên model").fill("vision-1")
+            page.get_by_label("API key").fill(fv.good_key)
+            fv.mode = "slow"  # the user must see that something is happening
+            indicator = page.locator("#vlm-testing")
+            expect(indicator).to_be_hidden()
+            page.get_by_role("button", name="Kiểm tra kết nối").click()
+            expect(indicator).to_be_visible()
+            expect(page.get_by_role("button", name="Kiểm tra kết nối")).to_be_disabled()
+            expect(page.get_by_role("alert")).to_contain_text("Kết nối được tới 127.0.0.1")
+            expect(indicator).to_be_hidden()
+            fv.mode = "ok"
+            page.get_by_role("button", name="Lưu", exact=True).first.click()
+            expect(page.get_by_text("Đã lưu cài đặt VLM.")).to_be_visible()
+            expect(page.get_by_text("Đang bật")).to_be_visible()
+            assert page.get_by_label("API key").input_value() == ""  # the stored key never comes back
+            assert fv.good_key not in page.content()
+            assert vlm.get_api_key() == fv.good_key
+            page.goto(f"{base}/")
+            expect(page.get_by_role("radio", name="Bằng VLM trong app")).to_be_enabled()
+    finally:
+        server.should_exit = True
+
+
+def test_first_run_setup_flow(page: Page, tmp_paths: AppPaths) -> None:
+    from rea_desktop.core.setup import ModelSetup
+    from tests.fake_models import Gate, items
+
+    gate = Gate()
+    setup = ModelSetup(tmp_paths, items_factory=items(gate=gate), ffmpeg_check=lambda: Path("/usr/bin"))
+    server, port = start_server(
+        TOKEN,
+        WebContext(paths=tmp_paths, open_folder=lambda p: None, vlm_configured=lambda: False, setup=setup),
+    )
+    base = f"http://127.0.0.1:{port}"
+    try:
+        page.goto(f"{base}/?token={TOKEN}")  # first launch lands on the setup screen
+        expect(page.get_by_role("heading", name="Chuẩn bị lần đầu")).to_be_visible()
+        expect(page.get_by_text("Đang tải", exact=False).first).to_be_visible()
+        expect(page.get_by_text("⚠ Bỏ qua")).to_have_count(0)
+        page.get_by_role("button", name="Ẩn xuống, tải ngầm").click()
+        expect(page.get_by_role("heading", name="Phân tích video")).to_be_visible()
+        expect(page.get_by_role("button", name="Phân tích", exact=True)).to_be_disabled()
+        expect(page.locator("#side").get_by_text("Đang tải dữ liệu phân tích")).to_be_visible()
+        gate.release.set()
+        setup.wait(15)
+        page.goto(f"{base}/setup")
+        expect(page.get_by_text("Đã sẵn sàng. Bạn có thể phân tích video.")).to_be_visible()
+        expect(page.get_by_text("⚠ Bỏ qua")).to_be_visible()  # optional speaker model failed: warning only
+        page.get_by_role("link", name="Bắt đầu dùng").click()
+        expect(page.get_by_role("button", name="Phân tích", exact=True)).to_be_enabled()
+    finally:
+        server.should_exit = True

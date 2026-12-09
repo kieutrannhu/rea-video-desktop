@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -168,6 +169,9 @@ def test_sidebar_state_is_saved(client: TestClient, ctx: WebContext) -> None:
     assert 'class="side collapsed"' in client.get("/").text
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows file names cannot contain < > (so no such video)"
+)
 def test_video_names_are_escaped(client: TestClient, tmp_path: Path, tmp_paths: AppPaths) -> None:
     evil = tmp_path / "<img src=x onerror=alert(1)>.mp4"
     evil.write_bytes(b"x" * 100)
@@ -176,5 +180,35 @@ def test_video_names_are_escaped(client: TestClient, tmp_path: Path, tmp_paths: 
     assert "<img src=x" not in page and "&lt;img src=x onerror=alert(1)&gt;" in page
 
 
-def test_coming_soon_pages(client: TestClient) -> None:
-    assert "Sắp có" in client.get("/settings").text
+def test_video_names_with_html_characters_are_escaped(
+    client: TestClient, tmp_path: Path, tmp_paths: AppPaths
+) -> None:
+    """The Windows-valid part of the check above: & and ' are legal in file names everywhere."""
+    odd = tmp_path / "Tom & Jerry's 'cut'.mp4"
+    odd.write_bytes(b"x" * 100)
+    _done(tmp_paths, odd)
+    page = client.get("/history").text
+    assert "Tom &amp; Jerry&#39;s &#39;cut&#39;" in page
+
+
+def test_quoted_or_escaped_paths_are_accepted() -> None:
+    import sys
+
+    from rea_desktop.web.pages import clean_pasted_path
+
+    assert clean_pasted_path('  "C:\\Users\\Nhu\\Video mới.mp4" ') == "C:\\Users\\Nhu\\Video mới.mp4"
+    if sys.platform != "win32":
+        assert clean_pasted_path("/Users/a/My\\ Video.mp4") == "/Users/a/My Video.mp4"
+
+
+def test_remote_images_in_markdown_are_not_loaded() -> None:
+    from rea_desktop.web.pages import MD
+
+    html = MD.render("![tracker](https://example.com/x.png) [site](https://example.com)")
+    assert "<img" not in html and "tracker" in html and 'href="https://example.com"' in html
+
+
+def test_missing_job_page_is_friendly_and_polling_stops(client: TestClient) -> None:
+    page = client.get("/jobs/does-not-exist")
+    assert page.status_code == 404 and "Về Lịch sử" in page.text
+    assert client.get("/jobs/does-not-exist/progress", headers={"HX-Request": "true"}).status_code == 286

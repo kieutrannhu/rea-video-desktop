@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import multiprocessing
+import os
 from pathlib import Path
 
 import pytest
@@ -85,9 +86,18 @@ def test_cancel_queued_and_running(store: JobStore, video: Path) -> None:
         store.request_cancel(b.id)
 
 
+def _dead_pid() -> int:
+    import subprocess
+    import sys
+
+    p = subprocess.Popen([sys.executable, "-c", "pass"])
+    p.wait()
+    return p.pid
+
+
 def test_stale_running_job_becomes_failed(store: JobStore, video: Path) -> None:
     job, _ = store.create(video)
-    store.claim_next(pid=1, max_running=1)
+    store.claim_next(pid=_dead_pid(), max_running=1)
     store.conn.execute("UPDATE jobs SET heartbeat_at = '2000-01-01T00:00:00+00:00' WHERE id = ?", (job.id,))
     assert store.mark_stale() == [job.id]
     got = store.get(job.id)
@@ -163,3 +173,49 @@ def test_concurrent_job_json_writes(store: JobStore, video: Path) -> None:
         t.join()
     assert not errors, errors
     assert not list(store.job_dir(job.id).glob("*.tmp"))
+
+
+def test_old_heartbeat_with_live_analysis_process_is_not_failed(store: JobStore, video: Path) -> None:
+    """After the laptop sleeps, heartbeats are minutes old although the analysis is still running."""
+    job, _ = store.create(video)
+    store.claim_next(pid=os.getpid(), max_running=1)
+    store.conn.execute(
+        "UPDATE jobs SET heartbeat_at = '2000-01-01T00:00:00+00:00', worker_pid = ? WHERE id = ?",
+        (os.getpid(), job.id),
+    )
+    assert store.mark_stale() == []
+
+
+def test_cancel_of_a_job_claimed_meanwhile_sets_the_flag(store: JobStore, video: Path) -> None:
+    job, _ = store.create(video)
+    store.claim_next(pid=os.getpid(), max_running=1)  # the other process claimed it a moment ago
+    got = store.request_cancel(job.id)
+    assert got.status is JobStatus.RUNNING and got.cancel_requested
+
+
+def test_running_job_is_not_deleted(store: JobStore, video: Path) -> None:
+    job, _ = store.create(video)
+    store.claim_next(pid=os.getpid(), max_running=1)
+    with pytest.raises(InvalidJobStateError):
+        store.delete(job.id)
+    assert store.get(job.id).status is JobStatus.RUNNING
+
+
+def test_earlier_result_reused_only_for_same_size_and_choices(store: JobStore, video: Path) -> None:
+    from rea_desktop.core.models import JobOptions
+
+    job, _ = store.create(video)
+    store.claim_next(pid=os.getpid(), max_running=1)
+    store.finish_done(job.id, AnalysisSummary(shot_count=1, made_summary={}, vlm_used=False))
+    assert store.create(video) == (store.get(job.id), False)
+    vlm_job, created = store.create(video, JobOptions(use_vlm=True))
+    assert created and vlm_job.id != job.id
+    zh_job, created = store.create(video, JobOptions(lang="zh"))
+    assert created and zh_job.id != job.id
+
+
+def test_same_video_already_queued_is_not_queued_twice(store: JobStore, video: Path) -> None:
+    """A double click on Analyze, or an AI retrying analyze_video, must not start a second analysis."""
+    first, created = store.create(video)
+    assert created
+    assert store.create(video) == (first, False)

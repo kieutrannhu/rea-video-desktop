@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import multiprocessing
-import os
 import signal
 import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, TextIO
+from typing import TYPE_CHECKING, TextIO, cast
 
 from rea_desktop import __version__
 
@@ -20,7 +20,6 @@ if TYPE_CHECKING:  # heavy modules are imported lazily so `--version` and `mcp` 
     from rea_desktop.core.runner import ForegroundJob
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_CANCELLED = 0, 1, 2, 130
-VLM_ENV = ("REA_VLM_BASE_URL", "REA_VLM_API_KEY", "REA_VLM_MODEL")
 
 
 def _cmd_app(_: argparse.Namespace) -> int:
@@ -113,16 +112,20 @@ def _took(job: Job) -> str:
 def run_analyze(
     args: argparse.Namespace,
     make_runner: Callable[[], ForegroundJob] | None = None,
-    out: TextIO = sys.stdout,
-    err: TextIO = sys.stderr,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
 ) -> int:
+    # read sys.stdout / sys.stderr now, not at import: main() replaces missing ones (windowed Windows app)
+    out = out if out is not None else cast(TextIO, sys.stdout)
+    err = err if err is not None else cast(TextIO, sys.stderr)
+    from rea_desktop.core import vlm
     from rea_desktop.core.errors import ReaDesktopError
-    from rea_desktop.core.i18n import local_time, t
+    from rea_desktop.core.i18n import job_error_text, local_time, t
     from rea_desktop.core.models import JobOptions, JobStatus
     from rea_desktop.core.paths import app_paths
     from rea_desktop.core.runner import ForegroundJob
 
-    if args.vlm and not all(os.environ.get(k) for k in VLM_ENV):
+    if args.vlm and not vlm.ready(app_paths()):
         print(t("cli_vlm_missing"), file=err)
         return EXIT_USAGE
     runner = make_runner() if make_runner else ForegroundJob(app_paths())
@@ -145,12 +148,13 @@ def run_analyze(
             try:
                 final = runner.wait(job.id, printer)
             except KeyboardInterrupt:
-                print(f"\n{t('cli_cancelling')}", file=err)
-                runner.cancel(job.id)
                 # `uv run` forwards the same Ctrl+C once more, and impatient users press it again:
                 # ignore further Ctrl+C until the cancel has finished cleanly (it takes a few seconds).
                 previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+                print(f"\n{t('cli_cancelling')}", file=err)
                 try:
+                    with contextlib.suppress(ReaDesktopError):  # it finished in the same instant
+                        runner.cancel(job.id)
                     final = runner.wait(job.id)
                 finally:
                     signal.signal(signal.SIGINT, previous)
@@ -161,7 +165,7 @@ def run_analyze(
         elif final.status is JobStatus.CANCELLED:
             print(t("cli_cancelled"), file=err)
         else:
-            print(t("cli_failed", message=final.error_message or final.error_code or "?"), file=err)
+            print(t("cli_failed", message=job_error_text(final.error_code, final.error_message)), file=err)
             print(f"  {t('cli_log')}: {out_dir / 'analysis.log'}", file=err)
         return {
             JobStatus.DONE: EXIT_OK,
@@ -195,8 +199,65 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _ffmpeg_on_path() -> None:
+    """The core calls `ffmpeg` by name, also outside analyses (e.g. rewriting reports after a review sent
+    over MCP). Apps such as Claude Desktop start us with a minimal PATH, so put our ffmpeg first."""
+    from rea_desktop.core.errors import FfmpegMissingError
+    from rea_desktop.core.proc import put_ffmpeg_first_on_path
+
+    with contextlib.suppress(FfmpegMissingError):  # the setup screen reports a missing ffmpeg
+        put_ffmpeg_first_on_path()
+
+
+def _clean_argv(argv: list[str]) -> list[str]:
+    """macOS may pass '-psn_0_12345' when the app is opened from Finder: not ours, drop it."""
+    return [a for a in argv if not a.startswith("-psn_")]
+
+
+def setup_logging(cmd: str | None) -> None:
+    """Log to a rotating file in the OS log folder, so problems on a user's machine leave a trace.
+    Never to stdout: in `mcp` mode stdout belongs to the MCP protocol."""
+    import logging
+    from logging.handlers import RotatingFileHandler
+
+    from rea_desktop.core.paths import app_paths
+
+    try:
+        logs = app_paths().logs
+        logs.mkdir(parents=True, exist_ok=True)
+        handler: logging.Handler = RotatingFileHandler(
+            logs / f"rea-desktop-{cmd or 'app'}.log", maxBytes=5_000_000, backupCount=5, encoding="utf-8"
+        )
+    except OSError:
+        return  # a read-only home must not stop the app
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    root = logging.getLogger()
+    root.addHandler(handler)
+    root.setLevel(logging.INFO)
+
+
+def _use_settings_language() -> None:
+    from rea_desktop.core.i18n import set_lang
+    from rea_desktop.core.paths import app_paths
+    from rea_desktop.core.settings import load_settings
+
+    set_lang(load_settings(app_paths().settings_file).settings.ui_language)
+
+
 def main(argv: list[str] | None = None) -> int:
-    multiprocessing.freeze_support()  # required for PyInstaller builds on Windows
-    args = build_parser().parse_args(argv)
+    from rea_desktop.core.proc import ensure_std_streams, hide_child_windows
+
+    ensure_std_streams()  # windowed Windows app: stdout / stderr are None
+    hide_child_windows()  # Windows: no console window flashing for each ffmpeg call (also in children)
+    multiprocessing.freeze_support()  # a frozen app's analysis children start through here
+    from rea_desktop.core.net import prefer_ipv4_first
+
+    prefer_ipv4_first()  # see core/net.py: broken IPv6 made every request stall for minutes
+    _ffmpeg_on_path()
+    args = build_parser().parse_args(_clean_argv(sys.argv[1:] if argv is None else argv))
+    if args.cmd != "mcp":  # the MCP server answers AI clients in English
+        _use_settings_language()
+    if args.cmd in (None, "app", "mcp"):
+        setup_logging(args.cmd)
     func = getattr(args, "func", _cmd_app)
     return int(func(args))
