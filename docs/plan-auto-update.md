@@ -32,8 +32,8 @@ Trạng thái: **đã duyệt hướng đi (09/12/2026)**, chưa viết code.
 
 - Chọn giấy phép (đề xuất Apache-2.0) và đổi `license` trong `pyproject.toml`.
 - Email tác giả của các commit (đang là email công ty): giữ hay viết lại lịch sử.
-- Ghi chú nội bộ trong `docs/01-prd.md`, `docs/PROJECT_STATUS.md` (cả trong lịch sử git).
-- Video mẫu trong `vendor/rea-video/docs/cases/` dùng cho test: thay bằng video tự tạo.
+- Ghi chú nội bộ trong `docs/01-prd.md`, `docs/PROJECT_STATUS.md`: đã viết lại theo cách nói chung (09/12/2026); lịch sử git giữ nguyên.
+- Video mẫu trong `vendor/rea-video/docs/cases/`: test đã chuyển sang video riêng và thư mục này đã được xoá (09/12/2026).
 - README tiếng Anh, CONTRIBUTING, SECURITY.
 
 ## Rủi ro

@@ -41,13 +41,13 @@ Cập nhật lần cuối: 09/12/2026
 ## Những điều đã biết
 
 - **Lõi phân tích:** rea-video (Apache-2.0), commit `ac47077` (18/11/2026). Cần Python 3.12. Có 3 lỗi đã biết, ghi trong `.claude/rules/upstream-rea-video.md`.
-- **Sản phẩm:** app desktop cho chủ dự án và đội ngũ minhtuanmedia, Mac chip Apple + Windows, có giao diện tiếng Việt và cổng MCP cho Claude / Codex / ChatGPT desktop (thử nghiệm).
+- **Sản phẩm:** app desktop mã nguồn mở cho người làm video, Mac chip Apple + Windows, có giao diện tiếng Việt và cổng MCP cho Claude / Codex / ChatGPT desktop (thử nghiệm).
 - **Tốc độ đo được (qua hệ thống job, M1 Pro, đã có model):** video 19 giây / 10 cảnh: 87 giây; video 72 giây / 69 cảnh: 3 phút 42 giây.
 - **AI dùng để phát triển:** Claude Code.
 
 ## Câu hỏi còn mở
 
-- Đội ngũ có ai chỉ dùng ChatGPT (không dùng Claude / Codex) không? (từ PRD, không chặn tiến độ)
+- Người dùng có ai chỉ dùng ChatGPT (không dùng Claude / Codex) không? (từ PRD, không chặn tiến độ)
 - Có sẵn máy Windows để thử ở MVP-B không? (cần trước MVP-B)
 
 ## Ngoại lệ đã đồng ý
