@@ -41,13 +41,13 @@ Cập nhật lần cuối: 09/12/2026
 ## Những điều đã biết
 
 - **Lõi phân tích:** rea-video (Apache-2.0), commit `ac47077` (18/11/2026). Cần Python 3.12. Có 3 lỗi đã biết, ghi trong `.claude/rules/upstream-rea-video.md`.
-- **Sản phẩm:** app desktop cho chủ dự án và đội ngũ minhtuanmedia, Mac chip Apple + Windows, có giao diện tiếng Việt và cổng MCP cho Claude / Codex / ChatGPT desktop (thử nghiệm).
+- **Sản phẩm:** app desktop mã nguồn mở cho người làm video, Mac chip Apple + Windows, có giao diện tiếng Việt và cổng MCP cho Claude / Codex / ChatGPT desktop (thử nghiệm).
 - **Tốc độ đo được (qua hệ thống job, M1 Pro, đã có model):** video 19 giây / 10 cảnh: 87 giây; video 72 giây / 69 cảnh: 3 phút 42 giây.
 - **AI dùng để phát triển:** Claude Code.
 
 ## Câu hỏi còn mở
 
-- Đội ngũ có ai chỉ dùng ChatGPT (không dùng Claude / Codex) không? (từ PRD, không chặn tiến độ)
+- Người dùng có ai chỉ dùng ChatGPT (không dùng Claude / Codex) không? (từ PRD, không chặn tiến độ)
 - Có sẵn máy Windows để thử ở MVP-B không? (cần trước MVP-B)
 
 ## Ngoại lệ đã đồng ý
@@ -58,6 +58,7 @@ Cập nhật lần cuối: 09/12/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 09/12/2026: PR #1 đã gộp vào `main` (mọi kiểm tra trên GitHub đạt, gồm build-mac lần đầu). Chủ dự án chọn giấy phép **Apache-2.0** cho app (`LICENSE`, `NOTICE`, ghi trong mục Giới thiệu). Test không còn dùng video mẫu của lõi: dùng video chủ dự án cung cấp (`tests/fixtures/sample-ai-fashion.mp4`, 17 giây, 9 cảnh) và một video 60 cảnh tự tạo bằng ffmpeg khi chạy test (đã kiểm: lõi gốc không có bản vá lỗi ngay với video này).
 - 09/12/2026: Theo yêu cầu của chủ dự án: đẩy code lên GitHub (repo đã public), mở PR vào `main`, thêm CI/CD: `build-mac` (máy Mac của GitHub, miễn phí vì repo public) và `build-windows` build + kiểm tra bộ cài; tag `v*` chạy `release` tạo bản phát hành **nháp** kèm hai bộ cài và `SHA256SUMS` (chủ dự án bấm Publish mới phát hành). Đây là phần U1 của F10 trừ chữ ký số. Bộ cài Windows ưu tiên tiếng Anh, tiếng Việt khi Windows dùng tiếng Việt; .dmg có hướng dẫn mở lần đầu bằng cả hai thứ tiếng.
 - 09/12/2026: Bản tiếng Anh (nhánh `feat/english-ui`), theo quyết định của chủ dự án: giao diện Anh + Việt, **mặc định tiếng Anh**, đổi ở Cài đặt (người dùng cũ có sẵn `"vi"` trong settings.json nên vẫn thấy tiếng Việt). 57 thông báo lỗi trong `core/` chuyển vào file ngôn ngữ; lỗi đã lưu của job cũ được dịch lại theo mã lỗi; MCP luôn trả lời AI bằng tiếng Anh. README.md tiếng Anh (GitHub hiện mặc định) + README.vi.md, có ảnh chụp màn hình. Danh sách giấy phép bên thứ ba chuyển sang tiếng Anh. Chờ nghiệm thu.
 - 09/12/2026: Chủ dự án duyệt hướng đi F10 (cập nhật app): bộ cài trên GitHub Releases, repo sẽ chuyển public; mặc định báo + bấm "Cập nhật", có tuỳ chọn tự động cập nhật. Kế hoạch: `docs/plan-auto-update.md`. Chưa viết code.

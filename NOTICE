@@ -1,0 +1,10 @@
+rea-desktop
+Copyright 2026 The rea-desktop authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes rea-video (vendor/rea-video), Copyright 2026 JuneYaooo, licensed under the
+Apache License, Version 2.0; see vendor/rea-video/LICENSE and vendor/rea-video/NOTICE.
+
+Other third-party components and their licenses are listed in
+backend/rea_desktop/licenses/THIRD_PARTY_NOTICES.md.

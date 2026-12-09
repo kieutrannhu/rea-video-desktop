@@ -103,7 +103,7 @@ docs/                  yêu cầu, kiến trúc, dữ liệu, giao diện, trạ
 
 ## Giấy phép
 
-Giấy phép của chính rea-desktop chưa được chọn. Thành phần bên thứ ba:
+rea-desktop dùng giấy phép [Apache 2.0](LICENSE) (xem thêm [NOTICE](NOTICE)). Thành phần bên thứ ba:
 
 - rea-video: Apache-2.0 (`vendor/rea-video/LICENSE`, `vendor/rea-video/NOTICE`).
 - ffmpeg (đóng kèm trong bộ cài): GPL; model AI và thư viện Python: xem

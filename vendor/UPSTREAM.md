@@ -16,4 +16,5 @@
 
 ## Ghi chú
 
-- Thư mục `rea-video/docs/` của repo gốc (khoảng 76 MB, chủ yếu video mẫu) nằm trong subtree vì `git subtree` lấy nguyên repo. App không dùng các file này; chúng không được đóng vào bộ cài.
+- Thư mục `rea-video/docs/` của repo gốc nằm trong subtree vì `git subtree` lấy nguyên repo. App không dùng các file này; chúng không được đóng vào bộ cài.
+- **Đã xoá `rea-video/docs/cases/`** (09/12/2026, chủ dự án đồng ý): khoảng 76 MB video mẫu và ảnh cắt từ các video đó, chưa rõ quyền chia sẻ lại; app và test không dùng. Đây là ngoại lệ duy nhất của quy tắc "không xoá file của lõi" và không đụng tới code. Vì vậy vài link trong `rea-video/README.md` và `rea-video/docs/cases.md` không còn mở được. Khi `git subtree pull`, nếu repo gốc đổi các file này thì sẽ báo xung đột kiểu "deleted by us": giải quyết bằng `git rm -r vendor/rea-video/docs/cases` lần nữa.

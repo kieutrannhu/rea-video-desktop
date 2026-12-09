@@ -104,7 +104,8 @@ docs/                  requirements, architecture, data, UX, project status (in 
 
 ## License
 
-The license of rea-desktop itself has not been chosen yet. Third-party components:
+rea-desktop is licensed under the [Apache License 2.0](LICENSE) (see also [NOTICE](NOTICE)). Third-party
+components:
 
 - rea-video: Apache-2.0 (`vendor/rea-video/LICENSE`, `vendor/rea-video/NOTICE`).
 - ffmpeg (bundled in the installers): GPL; AI models and Python packages: see

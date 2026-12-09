@@ -5,7 +5,7 @@ Trạng thái: **ĐÃ DUYỆT** (19/11/2026), đồng ý chia MVP-A / MVP-B
 
 ## 1. Vấn đề cần giải quyết
 
-Đội ngũ minhtuanmedia thường cần học hỏi và làm lại các video hay (quảng cáo, video viral, video AI). Hiện việc này làm thủ công: xem đi xem lại, đoán cách quay, tự viết prompt, tự tách nhạc và phụ đề. Tốn thời gian và dễ đoán sai.
+Người làm video (nhà sáng tạo nội dung, đội sản xuất nhỏ) thường cần học hỏi và làm lại các video hay (quảng cáo, video viral, video AI). Hiện việc này làm thủ công: xem đi xem lại, đoán cách quay, tự viết prompt, tự tách nhạc và phụ đề. Tốn thời gian và dễ đoán sai.
 
 rea-desktop là app chạy trên máy, nhận một video và cho ra:
 
@@ -19,7 +19,7 @@ rea-desktop là app chạy trên máy, nhận một video và cho ra:
 | Ai | Cách dùng | Ghi chú |
 |---|---|---|
 | Chủ dự án | Giao diện + qua Claude (MCP) | Người dùng chính, duyệt mọi thay đổi |
-| Đội ngũ minhtuanmedia (vài người) | Giao diện + qua Claude / Codex | Dùng nội bộ, không phát hành công khai |
+| Người làm video khác | Giao diện + qua Claude / Codex | Mã nguồn mở (Apache-2.0), bộ cài phát hành công khai trên GitHub Releases |
 
 - **Máy:** Mac chip Apple (M1–M4) và Windows 10/11. **Không hỗ trợ Mac chip Intel.**
 - **Cách thao tác:** giao diện và MCP quan trọng ngang nhau.
@@ -59,9 +59,9 @@ rea-desktop là app chạy trên máy, nhận một video và cho ra:
 - Prompt riêng theo từng model (Kling, Veo, Seedance…).
 - Báo cáo tiếng Việt.
 - Chạy tạo video tự động (capsule-cinema, tính phí).
-- Ký số bộ cài (người dùng nội bộ chấp nhận bấm qua cảnh báo khi cài).
+- Ký số bộ cài (bản đầu chưa ký: người dùng bấm qua cảnh báo khi cài, có hướng dẫn trong README).
 - Hỗ trợ Mac chip Intel.
-- Phát hành cho khách hàng / công khai, thu phí.
+- Bán bản quyền, thu phí.
 
 ## 5. Ràng buộc
 
@@ -108,11 +108,11 @@ Mỗi tiêu chí phải kiểm tra được và được chủ dự án xác nh�
 | Lõi rea-video thay đổi liên tục, không có test | Trung bình | Cố định phiên bản, có test "hợp đồng" |
 | Độ chính xác giảm với video tải từ mạng xã hội (đã bị nén lại) | Trung bình | Khuyến khích soát lại bằng Claude hoặc bật VLM |
 | Lỗi trên Windows chưa lường hết | Cao | Tách sang MVP-B, cần máy Windows để thử |
-| Video người dùng có bản quyền | Thấp (dùng nội bộ để học) | Không chia sẻ lại; chỉ dùng để phân tích |
+| Video người dùng có bản quyền | Thấp (dùng để học và phân tích) | Không chia sẻ lại; chỉ dùng để phân tích |
 | Gửi khung hình ra nước ngoài khi bật VLM | Thấp | Tắt mặc định, giao diện cảnh báo rõ |
 
 ## 9. Câu hỏi còn mở
 
 - Đồng ý chia MVP-A / MVP-B như mục 5 không?
-- Đội ngũ có ai dùng ChatGPT mà không dùng Claude / Codex không? (ảnh hưởng tới cách kết nối MCP)
+- Người dùng có ai dùng ChatGPT mà không dùng Claude / Codex không? (ảnh hưởng tới cách kết nối MCP)
 - Có sẵn máy Windows để thử ở MVP-B không?
