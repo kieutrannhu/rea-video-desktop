@@ -38,6 +38,7 @@ rea-desktop là app chạy trên máy, nhận một video và cho ra:
 | F7 | Lịch sử | Danh sách video đã phân tích, mở lại, xoá |
 | F8 | Cài đặt | Nhập API key VLM (tuỳ chọn), bật/tắt VLM, xem đoạn cấu hình MCP để dán vào Claude |
 | F9 | Khởi tạo lần đầu | Kiểm tra ffmpeg, tải model (khoảng 400 MB) có thanh tiến độ |
+| F10 | Cập nhật app | Báo khi có bản mới trên GitHub; bấm "Cập nhật" là app tự tải, kiểm tra chữ ký và cài. Có tuỳ chọn tự cập nhật không cần bấm. Kế hoạch: `docs/plan-auto-update.md` (thêm 09/12/2026 theo quyết định của chủ dự án) |
 
 ### Cách tạo prompt (F3), hai đường
 
@@ -59,7 +60,6 @@ rea-desktop là app chạy trên máy, nhận một video và cho ra:
 - Báo cáo tiếng Việt.
 - Chạy tạo video tự động (capsule-cinema, tính phí).
 - Ký số bộ cài (người dùng nội bộ chấp nhận bấm qua cảnh báo khi cài).
-- Tự cập nhật app.
 - Hỗ trợ Mac chip Intel.
 - Phát hành cho khách hàng / công khai, thu phí.
 
