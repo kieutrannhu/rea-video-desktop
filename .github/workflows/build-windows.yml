@@ -10,6 +10,14 @@ on:
         description: "Skip the slow test suite (real core, ~10 min)"
         type: boolean
         default: false
+  # pull requests that change how the installer is built: the full build runs as a check
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "scripts/build_windows.ps1"
+      - ".github/workflows/build-windows.yml"
+      - "pyproject.toml"
+      - "uv.lock"
   workflow_call:
     inputs:
       quick:
