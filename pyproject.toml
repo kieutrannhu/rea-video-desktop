@@ -1,6 +1,6 @@
 [project]
 name = "rea-desktop"
-version = "0.2.0rc1"
+version = "0.2.0rc2"
 description = "Desktop app and MCP server for reverse-engineering how a video was made, built on rea-video."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
