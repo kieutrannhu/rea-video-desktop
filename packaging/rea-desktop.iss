@@ -67,6 +67,8 @@ Name: "{autodesktop}\rea-desktop"; Filename: "{app}\rea-desktop.exe"; Tasks: des
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "{cm:InstallingWebView2}"; Flags: waituntilterminated; Check: NeedsWebView2; AfterInstall: CheckWebView2
 Filename: "{app}\rea-desktop.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
+; in-app update (core/update.py): silent install started by the app, which asks to be opened again
+Filename: "{app}\rea-desktop.exe"; Flags: nowait; Check: IsRelaunch
 
 [Code]
 const
@@ -80,6 +82,11 @@ begin
     Result := v
   else if RegQueryStringValue(HKCU, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\' + WebView2Key, 'pv', v) and (v <> '') and (v <> '0.0.0.0') then
     Result := v;
+end;
+
+function IsRelaunch(): Boolean;
+begin
+  Result := WizardSilent() and (ExpandConstant('{param:relaunch|0}') = '1');
 end;
 
 function NeedsWebView2(): Boolean;

@@ -19,6 +19,7 @@ from rea_desktop.core.paths import AppPaths
 from rea_desktop.core.proc import open_in_file_manager
 from rea_desktop.core.settings import Settings, load_settings, save_settings
 from rea_desktop.core.setup import ModelSetup
+from rea_desktop.core.update import Updater
 
 
 @dataclass
@@ -33,6 +34,8 @@ class WebContext:
     claude_code_config: Callable[[], Path] = claude_code_config_path
     codex_config: Callable[[], Path] = codex_config_path
     setup: ModelSetup | None = None  # first-run model downloads; None = treat models as present (tests, MCP)
+    updater: Updater | None = None  # in-app updates; None outside the window (tests, plain browser)
+    quit_app: Callable[[], None] | None = None  # close the window (to install an update)
     extra: dict[str, object] = field(default_factory=dict)
 
     @contextmanager

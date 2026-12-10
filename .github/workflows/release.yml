@@ -1,6 +1,8 @@
 # Push a version tag (git tag v0.2.0 && git push origin v0.2.0) to build both installers and create a
-# DRAFT GitHub release with them and their SHA256SUMS. Nothing reaches users until the owner opens the draft
-# on the Releases page and clicks "Publish release". Tags with a suffix (v0.2.0-rc.1) become pre-releases.
+# DRAFT GitHub release with them, SHA256SUMS and its Ed25519 signature SHA256SUMS.sig (the app installs an
+# update only if that signature checks out, core/update.py). Nothing reaches users until the owner opens the
+# draft on the Releases page and clicks "Publish release". Tags with a suffix (v0.2.0-rc.1) become
+# pre-releases: the app offers them only to users who turned on test versions.
 name: release
 
 on:
@@ -32,11 +34,12 @@ jobs:
       - name: Tag matches the app version
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
-          tag="${GITHUB_REF_NAME#v}"
-          case "$tag" in
-            "$version"|"$version"-*) echo "version $version, tag $GITHUB_REF_NAME" ;;
-            *) echo "::error::tag $GITHUB_REF_NAME does not match version $version in pyproject.toml"; exit 1 ;;
-          esac
+          # v0.2.0-rc.1 is the tag of version 0.2.0rc1 (PEP 440 spelling in pyproject.toml)
+          tag=$(echo "${GITHUB_REF_NAME#v}" | sed -E 's/-?(a|b|rc)\.?([0-9]+)$/\1\2/')
+          if [ "$tag" != "$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $version in pyproject.toml"; exit 1
+          fi
+          echo "version $version, tag $GITHUB_REF_NAME"
 
       - uses: actions/download-artifact@v4
         with:
@@ -50,6 +53,22 @@ jobs:
           ls -l
           sha256sum rea-desktop-setup-*-windows-x64.exe rea-desktop-*-mac-arm64.dmg | tee SHA256SUMS
 
+      - name: Sign SHA256SUMS
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          [ -n "$UPDATE_SIGNING_KEY" ] || { echo "::error::secret UPDATE_SIGNING_KEY is not set"; exit 1; }
+          umask 077
+          key="$RUNNER_TEMP/update-key.pem"
+          printf '%s\n' "$UPDATE_SIGNING_KEY" > "$key"
+          openssl pkeyutl -sign -rawin -inkey "$key" -in dist/SHA256SUMS -out dist/SHA256SUMS.sig
+          rm -f "$key"
+          # check with the public key built into the app
+          pub=$(sed -n 's/^PUBLIC_KEY_HEX = "\(.*\)"/\1/p' backend/rea_desktop/core/update.py)
+          printf '302a300506032b6570032100%s' "$pub" | xxd -r -p > "$RUNNER_TEMP/pub.der"
+          openssl pkeyutl -verify -rawin -pubin -keyform DER -inkey "$RUNNER_TEMP/pub.der" \
+            -in dist/SHA256SUMS -sigfile dist/SHA256SUMS.sig
+
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,6 +76,6 @@ jobs:
           pre=""
           case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" \
-            dist/rea-desktop-setup-*-windows-x64.exe dist/rea-desktop-*-mac-arm64.dmg dist/SHA256SUMS \
+            dist/rea-desktop-setup-*-windows-x64.exe dist/rea-desktop-*-mac-arm64.dmg dist/SHA256SUMS dist/SHA256SUMS.sig \
             --draft $pre --verify-tag --title "rea-desktop $GITHUB_REF_NAME" \
             --notes-file packaging/RELEASE_NOTES.md --generate-notes

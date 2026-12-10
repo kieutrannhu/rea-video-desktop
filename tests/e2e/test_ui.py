@@ -243,7 +243,7 @@ def test_connect_page_adds_to_claude_desktop(page: Page, app: App) -> None:
 
 def test_every_page_renders_cleanly(page: Page, app: App, video: Path) -> None:
     job_id = _done_job(app, video)
-    for path in ("/", "/history", "/connect", "/settings", f"/jobs/{job_id}"):
+    for path in ("/", "/history", "/connect", "/settings", "/update", f"/jobs/{job_id}"):
         _open(page, app, path)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
         text = page.locator("body").inner_text()
@@ -326,5 +326,40 @@ def test_first_run_setup_flow(page: Page, tmp_paths: AppPaths) -> None:
         expect(page.get_by_text("⚠ Bỏ qua")).to_be_visible()  # optional speaker model failed: warning only
         page.get_by_role("link", name="Bắt đầu dùng").click()
         expect(page.get_by_role("button", name="Phân tích", exact=True)).to_be_enabled()
+    finally:
+        server.should_exit = True
+
+
+def test_update_flow(page: Page, tmp_paths: AppPaths) -> None:
+    """Check, see the new version in the sidebar, download with progress, get the install button."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from rea_desktop.core.update import Updater
+    from tests.unit.test_update import FakeGitHub, pub_hex, release
+
+    key = Ed25519PrivateKey.generate()
+    gh = FakeGitHub(key, [release("v0.2.0-rc.2", pre=True)])
+    tmp_paths.settings_file.write_text(
+        '{"ui_language": "vi", "updates": {"prerelease": true}}', encoding="utf-8"
+    )
+    ctx = WebContext(paths=tmp_paths, open_folder=lambda p: None, vlm_configured=lambda: False)
+    ctx.updater = Updater(
+        tmp_paths,
+        ctx.settings,
+        fetch=gh.fetch,
+        download_file=gh.download,
+        public_key_hex=pub_hex(key),
+        current="0.2.0rc1",
+        platform="darwin",
+    )
+    server, port = start_server(TOKEN, ctx)
+    try:
+        page.goto(f"http://127.0.0.1:{port}/update?token={TOKEN}")
+        page.get_by_role("button", name="Kiểm tra ngay").click()
+        expect(page.get_by_text("Đã có bản 0.2.0rc2")).to_be_visible()
+        expect(page.locator(".running.update")).to_be_visible(timeout=5000)
+        page.get_by_role("button", name="Cập nhật (0 MB)").click()
+        expect(page.get_by_role("button", name="Khởi động lại và cập nhật")).to_be_visible(timeout=5000)
+        expect(page.get_by_text("git pull")).to_be_visible()  # running from source: explained, not installed
     finally:
         server.should_exit = True

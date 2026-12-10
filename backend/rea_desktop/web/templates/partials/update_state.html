@@ -1,0 +1,38 @@
+{# The release notes come from GitHub: markdown rendered with raw HTML disabled (pages.MD). #}
+<div class="card section"
+     {% if st and st.status in ("checking", "downloading") %}hx-get="/update/status" hx-trigger="every 1s" hx-target="#update-state" hx-swap="innerHTML"{% endif %}>
+  <p class="small muted">{{ t.upd_current.format(version=version) }}</p>
+  {% if flash %}<div class="note {{ flash[0] }}" role="alert">{{ flash[1] }}</div>{% endif %}
+
+  {% if st is none %}
+    <div class="note info">{{ t.upd_unavailable }}</div>
+  {% elif st.status == "checking" %}
+    <p>{{ t.upd_checking }}</p>
+  {% elif rel %}
+    <h2 class="first">{{ t.upd_available.format(version=rel.version) }}{% if rel.prerelease %} <span class="tag flag">{{ t.upd_test_version }}</span>{% endif %}</h2>
+    {% if st.status == "downloading" %}
+      <p>{{ t.upd_downloading }}</p>
+      <div class="bar"><i style="width: {{ st.percent }}%"></i></div>
+      <p class="small muted">{{ st.percent }}% · {{ (st.done_bytes / 1048576) | round(1) }} / {{ (st.total_bytes / 1048576) | round(1) }} MB</p>
+    {% elif st.status == "ready" %}
+      <div class="note ok">{{ t.upd_ready }}</div>
+      {% if blocked %}<div class="note warn">{{ t[blocked] }}</div>{% endif %}
+      <button class="btn primary" hx-post="/update/install" hx-target="#update-state" hx-disabled-elt="this"{% if blocked %} disabled{% endif %}>{{ t.upd_install }}</button>
+    {% else %}
+      {% if st.status == "failed" and st.error %}<div class="note err">{{ t[st.error] }}</div>{% endif %}
+      <button class="btn primary" hx-post="/update/download" hx-target="#update-state" hx-disabled-elt="this">{{ t.upd_download }}{% if rel.installer_size %} ({{ (rel.installer_size / 1048576) | round | int }} MB){% endif %}</button>
+    {% endif %}
+    {% if notes_html %}
+    <details open>
+      <summary>{{ t.upd_notes }}</summary>
+      <div class="md">{{ notes_html | safe }}</div>
+    </details>
+    {% endif %}
+  {% else %}
+    {% if st.status == "failed" and st.error %}<div class="note warn">{{ t[st.error] }}</div>
+    {% elif st.status == "current" %}<div class="note ok">{{ t.upd_latest }}</div>{% endif %}
+    {% if st.checked_at %}<p class="small muted">{{ t.upd_checked_at.format(time=st.checked_at | ts) }}</p>{% endif %}
+    <button class="btn" hx-post="/update/check" hx-target="#update-state" hx-disabled-elt="this">{{ t.upd_check_now }}</button>
+  {% endif %}
+  <p class="small muted"><a href="{{ releases_page }}" target="_blank" rel="noopener">{{ t.upd_all_releases }}</a></p>
+</div>

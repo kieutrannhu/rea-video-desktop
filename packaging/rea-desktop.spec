@@ -10,6 +10,8 @@ from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_sub
 
 ROOT = Path(SPECPATH).parent  # noqa: F821 - SPECPATH is set by PyInstaller
 sys.path.insert(0, str(ROOT / "backend"))
+from packaging.version import Version  # noqa: E402
+
 from rea_desktop import __version__  # noqa: E402
 
 IS_WIN = sys.platform == "win32"
@@ -98,8 +100,9 @@ else:
         info_plist={
             "CFBundleName": "rea-desktop",
             "CFBundleDisplayName": "rea-desktop",
-            "CFBundleShortVersionString": __version__,
-            "CFBundleVersion": __version__,
+            # macOS wants digits only here (0.2.0rc1 -> 0.2.0); the app shows the full version itself
+            "CFBundleShortVersionString": Version(__version__).base_version,
+            "CFBundleVersion": Version(__version__).base_version,
             "LSMinimumSystemVersion": "12.0",
             "NSHighResolutionCapable": True,
             # the window shows our own web UI on http://127.0.0.1:<port>

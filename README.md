@@ -40,6 +40,14 @@ The installers are **not code-signed yet**, so the first launch shows a warning:
 On first start the app downloads its analysis models (about 450 MB, once). After that it works offline.
 The app is in English by default; switch to Vietnamese in *Settings → Language*.
 
+## Updates
+
+From version 0.2.0 the app checks GitHub for a new version when it opens and once a day (it only asks which
+version is the newest). A notice appears in the sidebar; open it and click **Update**. The app downloads
+the installer, checks its signature, closes, installs and opens again. Your analyses, settings and AI
+connections are kept. *Settings → Updates* turns the check off, installs updates automatically when you
+close the app, or offers test versions.
+
 ## Use it with Claude or Codex (MCP)
 
 Open **Connect AI** in the app and click **Connect** for Claude Desktop, Claude Code or Codex. The app adds
