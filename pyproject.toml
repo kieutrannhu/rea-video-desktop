@@ -1,6 +1,6 @@
 [project]
 name = "rea-desktop"
-version = "0.1.0"
+version = "0.2.0rc1"
 description = "Desktop app and MCP server for reverse-engineering how a video was made, built on rea-video."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -19,6 +19,8 @@ dependencies = [
   "send2trash>=1.8",             # delete job = move to Trash (docs/03-data.md)
   "psutil>=5.9",                 # cancel jobs incl. child ffmpeg processes on Windows
   "markdown-it-py>=3",
+  "cryptography>=42",            # in-app updates: Ed25519 signature of SHA256SUMS (Apache-2.0 / BSD)
+  "packaging>=23",               # in-app updates: compare versions (Apache-2.0 / BSD)
 ]
 
 [project.scripts]

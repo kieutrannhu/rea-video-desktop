@@ -117,12 +117,18 @@ WHERE id = (SELECT id FROM jobs WHERE status='queued' ORDER BY created_at LIMIT 
   "ui_language": "en",
   "ui": {
     "sidebar_collapsed": false
+  },
+  "updates": {
+    "check": true,
+    "auto": false,
+    "prerelease": false
   }
 }
 ```
 
 - API key **không** nằm ở đây: lưu trong Keychain / Credential Manager với tên dịch vụ `rea-desktop`, tài khoản `vlm_api_key`.
 - Thiếu trường nào thì dùng giá trị mặc định; có trường lạ thì bỏ qua (không báo lỗi). Trường có giá trị không hợp lệ (ví dụ do bản app khác ghi) thì chỉ bỏ trường đó, giữ phần còn lại.
+- `updates` (từ 0.2.0, F10): `check` hỏi GitHub bản mới khi mở app và mỗi 24 giờ; `auto` tải ngầm và cài khi đóng app; `prerelease` nhận cả bản thử. Bộ cài tải về nằm trong `<cache>/updates/<phiên bản>/`, giữ bản hiện tại và một bản trước.
 - `ui_language`: `"en"` (mặc định, từ 09/12/2026) hoặc `"vi"`. File cài đặt cũ có sẵn `"vi"` nên người dùng cũ vẫn thấy tiếng Việt.
 - File hỏng (không đọc được JSON) thì đổi tên thành `settings.json.broken-<thời gian>`, tạo file mặc định, và báo người dùng.
 

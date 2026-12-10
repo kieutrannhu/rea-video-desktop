@@ -11,6 +11,7 @@ import contextlib
 import logging
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
@@ -21,6 +22,7 @@ from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 from markdown_it.common.utils import escapeHtml as escape_html
 
+from rea_desktop import __version__
 from rea_desktop.core import connect, vlm
 from rea_desktop.core.errors import InvalidJobStateError, JobNotFoundError, ReaDesktopError
 from rea_desktop.core.i18n import (
@@ -40,6 +42,7 @@ from rea_desktop.core.jobs import JobStore
 from rea_desktop.core.models import Job, JobOptions, JobStatus
 from rea_desktop.core.results import load_result
 from rea_desktop.core.setup import SetupSnapshot
+from rea_desktop.core.update import RELEASES_PAGE, UpdateError
 from rea_desktop.web.context import WebContext
 
 log = logging.getLogger(__name__)
@@ -140,6 +143,7 @@ def build_router(ctx: WebContext) -> APIRouter:
     env = templates.env
     env.filters.update(
         local_time=lambda v: local_time(v) if v else "—",
+        ts=lambda v: local_time(datetime.fromtimestamp(v, UTC).isoformat()) if v else "—",
         duration=fmt_duration,
         size=fmt_size,
         stage=stage_label,
@@ -402,7 +406,16 @@ def build_router(ctx: WebContext) -> APIRouter:
         queued = sum(1 for j in active if j.status is JobStatus.QUEUED)
         snap = _snap()
         setup = snap if snap is not None and snap.running else None
-        return partial(request, "partials/sidebar_running.html", running=running, queued=queued, setup=setup)
+        upd = ctx.updater.snapshot() if ctx.updater is not None else None
+        update = upd if upd is not None and upd.has_update else None
+        return partial(
+            request,
+            "partials/sidebar_running.html",
+            running=running,
+            queued=queued,
+            setup=setup,
+            update=update,
+        )
 
     @router.post("/ui/sidebar")
     async def set_sidebar(request: Request) -> Response:
@@ -547,6 +560,79 @@ def build_router(ctx: WebContext) -> APIRouter:
             settings.ui_language = as_lang(f["ui_language"])
         ctx.save_settings(settings)
         return hx_redirect(request, "/settings?msg=general_saved")
+
+    @router.post("/settings/updates")
+    async def save_updates(request: Request) -> Response:
+        f = await form(request)
+        settings = ctx.settings()
+        settings.updates.check = f.get("check") == "1"
+        settings.updates.auto = f.get("auto") == "1"
+        settings.updates.prerelease = f.get("prerelease") == "1"
+        ctx.save_settings(settings)
+        return hx_redirect(request, "/settings?msg=general_saved")
+
+    # ---- Update (F10) -------------------------------------------------------------------------------
+
+    def _busy_jobs() -> int:
+        with ctx.store() as store:
+            return sum(1 for j in store.list(limit=50) if not j.status.finished)
+
+    def _update_view(request: Request, flash: tuple[str, str] | None = None) -> HTMLResponse:
+        st = ctx.updater.snapshot() if ctx.updater is not None else None
+        blocked = ctx.updater.blocked_reason(_busy_jobs()) if ctx.updater is not None else None
+        rel = st.release if st is not None else None
+        return partial(
+            request,
+            "partials/update_state.html",
+            st=st,
+            rel=rel,
+            blocked=blocked,
+            flash=flash,
+            notes_html=MD.render(rel.notes) if rel is not None and rel.notes else "",
+            releases_page=RELEASES_PAGE,
+            version=st.current if st is not None else __version__,
+        )
+
+    @router.get("/update", response_class=HTMLResponse)
+    async def update_page(request: Request) -> HTMLResponse:
+        state = bytes(_update_view(request).body).decode("utf-8")
+        return page(request, "update.html", "settings", state_html=state, s=ctx.settings())
+
+    @router.get("/update/status", response_class=HTMLResponse)
+    async def update_status(request: Request) -> Response:
+        resp = _update_view(request)
+        st = ctx.updater.snapshot() if ctx.updater is not None else None
+        if st is None or st.status not in ("checking", "downloading"):
+            resp.status_code = HTMX_STOP_POLLING
+        return resp
+
+    @router.post("/update/check", response_class=HTMLResponse)
+    async def update_check(request: Request) -> Response:
+        if ctx.updater is not None:
+            await asyncio.to_thread(ctx.updater.check)
+        return _update_view(request)
+
+    @router.post("/update/download", response_class=HTMLResponse)
+    async def update_download(request: Request) -> Response:
+        if ctx.updater is not None:
+            ctx.updater.start_download()
+        return _update_view(request)
+
+    @router.post("/update/install", response_class=HTMLResponse)
+    async def update_install(request: Request) -> Response:
+        if ctx.updater is None:
+            return _update_view(request)
+        if reason := ctx.updater.blocked_reason(_busy_jobs()):
+            return _update_view(request, ("err", strings()[reason]))
+        try:
+            how = ctx.updater.install(relaunch=True)
+        except UpdateError as exc:
+            return _update_view(request, ("err", strings()[exc.key]))
+        if how == "manual":
+            return _update_view(request, ("ok", strings()["upd_mac_manual"]))
+        if ctx.quit_app is not None:
+            asyncio.get_running_loop().call_later(0.8, ctx.quit_app)
+        return _update_view(request, ("ok", strings()["upd_installing"]))
 
     @router.post("/settings/rebuild-history")
     async def rebuild_history(request: Request) -> Response:

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ t.upd_title }}</h1>
+<p class="sub">{{ t.upd_sub }}</p>
+<div id="update-state">{{ state_html | safe }}{# rendered from our own partial #}</div>
+<p class="small muted">{{ t.upd_settings_hint }} <a href="/settings#updates">{{ t.nav_settings }}</a></p>
+{% endblock %}

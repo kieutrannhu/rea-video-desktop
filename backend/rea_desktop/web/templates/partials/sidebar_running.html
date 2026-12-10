@@ -1,3 +1,12 @@
+{% if update %}
+<a class="running update" href="/update" title="{{ t.upd_sidebar.format(version=update.release.version) }}">
+  <div class="runtext">
+    <div class="small"><b>{{ t.upd_sidebar.format(version=update.release.version) }}</b></div>
+    <div class="muted small">{{ t.upd_sidebar_ready if update.status == "ready" else t.upd_sidebar_open }}</div>
+  </div>
+  <svg class="ring" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+</a>
+{% endif %}
 {% if setup %}
 <a class="running" href="/setup" title="{{ t.sidebar_setup }} · {{ setup.percent }}%">
   <div class="runtext">

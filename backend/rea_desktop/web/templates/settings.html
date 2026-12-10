@@ -59,6 +59,20 @@
   </form>
 </section>
 
+<section class="card section" id="updates">
+  <h2 class="first">{{ t.upd_title }}</h2>
+  <form hx-post="/settings/updates" hx-target="#dialog">
+    <label class="row"><input type="checkbox" name="check" value="1"{% if s.updates.check %} checked{% endif %}> {{ t.upd_opt_check }}</label>
+    <label class="row"><input type="checkbox" name="auto" value="1"{% if s.updates.auto %} checked{% endif %}> {{ t.upd_opt_auto }}</label>
+    <label class="row"><input type="checkbox" name="prerelease" value="1"{% if s.updates.prerelease %} checked{% endif %}> {{ t.upd_opt_pre }}</label>
+    <p class="small muted">{{ t.upd_opt_note }}</p>
+    <div class="row">
+      <button class="btn" type="submit">{{ t.vlm_save }}</button>
+      <a class="btn" href="/update">{{ t.upd_open }}</a>
+    </div>
+  </form>
+</section>
+
 <section class="card section">
   <h2 class="first">{{ t.data_title }}</h2>
   <p class="small wrap">{{ t.data_where.format(path=data_dir, size=used | size) }}</p>

@@ -41,6 +41,13 @@ Bộ cài **chưa ký số**, nên lần mở đầu có cảnh báo:
 Lần mở đầu tiên app tải model phân tích (khoảng 450 MB, một lần). Sau đó chạy không cần mạng.
 App mặc định tiếng Anh; đổi sang tiếng Việt ở *Settings → Language / Ngôn ngữ*.
 
+## Cập nhật
+
+Từ bản 0.2.0, mỗi khi mở và mỗi ngày một lần, app hỏi GitHub xem có bản mới không (chỉ hỏi bản mới nhất là
+bản nào). Có bản mới thì thanh bên hiện thông báo; mở ra và bấm **Cập nhật**. App tự tải bộ cài, kiểm tra
+chữ ký, đóng lại, cài rồi mở lại. Các bài phân tích, cài đặt và kết nối AI vẫn giữ nguyên. Ở *Cài đặt → Cập
+nhật* có thể tắt việc kiểm tra, cho tự cập nhật khi đóng app, hoặc nhận cả bản thử.
+
 ## Dùng cùng Claude hoặc Codex (MCP)
 
 Mở mục **Kết nối AI** trong app và bấm **Kết nối** cho Claude Desktop, Claude Code hoặc Codex. App chỉ thêm mục

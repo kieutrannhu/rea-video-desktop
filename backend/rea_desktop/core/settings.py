@@ -30,6 +30,13 @@ class UiSettings(BaseModel):
     sidebar_collapsed: bool = False
 
 
+class UpdateSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    check: bool = True  # ask GitHub for a new version at start and every 24 h
+    auto: bool = False  # download in the background, install when the window closes
+    prerelease: bool = False  # also offer test versions (vX.Y.Z-rc.N)
+
+
 class Settings(BaseModel):
     """The API key is NOT here: it lives in the OS keychain (keyring)."""
 
@@ -40,6 +47,7 @@ class Settings(BaseModel):
     vlm: VlmSettings = Field(default_factory=VlmSettings)
     ui_language: Literal["en", "vi"] = "en"
     ui: UiSettings = Field(default_factory=UiSettings)
+    updates: UpdateSettings = Field(default_factory=UpdateSettings)
 
 
 class SettingsLoad(BaseModel):

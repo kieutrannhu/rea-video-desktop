@@ -1,6 +1,8 @@
 # Kế hoạch F10: cập nhật app
 
-Trạng thái: **đã duyệt hướng đi (09/12/2026)**, chưa viết code.
+Trạng thái: **đã duyệt hướng đi (09/12/2026)**. U1 xong (PR #1). U2–U4 viết ngày 10/12/2026 (nhánh `feat/in-app-update`), chờ thử thật một vòng rc.1 → rc.2 trên Mac và Windows.
+
+Khác với bản đầu của kế hoạch: bản thử (`-rc`) **không** bị bỏ qua hẳn, mà chỉ hiện cho người bật "Nhận cả bản thử" trong Cài đặt. Khoá ký: khoá bí mật trong GitHub Secret `UPDATE_SIGNING_KEY` và một bản sao trên máy chủ dự án (`~/.rea-desktop-release/`, ngoài repo); khoá công khai nằm trong `core/update.py`.
 
 ## Quyết định của chủ dự án (09/12/2026)
 

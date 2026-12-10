@@ -45,7 +45,9 @@ are recorded in `packaging/FFMPEG.md` (macOS) and `packaging/FFMPEG_WINDOWS.md` 
 | anyio | 4.16.0 | MIT |
 | attrs | 26.1.0 | MIT |
 | bottle | 0.13.4 | MIT |
+| cffi | 2.1.1 | MIT-0 |
 | click | 8.5.1 | BSD-3-Clause |
+| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
 | fastapi | 0.165.0 | MIT |
 | flatbuffers | 25.12.19 | Apache 2.0 |
 | h11 | 0.16.0 | MIT |
@@ -76,6 +78,7 @@ are recorded in `packaging/FFMPEG.md` (macOS) and `packaging/FFMPEG_WINDOWS.md` 
 | proxy_tools | 0.1.0 | MIT |
 | psutil | 7.2.2 | BSD-3-Clause |
 | pyclipper | 1.4.0 | MIT |
+| pycparser | 3.12 | BSD-3-Clause |
 | pydantic | 2.14.4 | MIT |
 | pydantic_core | 2.50.5 | MIT |
 | PyJWT | 2.15.1 | MIT |
