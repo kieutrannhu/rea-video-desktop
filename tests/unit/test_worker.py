@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import subprocess
 import sys
 import threading
@@ -146,3 +147,32 @@ def test_supervisor_error_stops_the_analysis(
         pid = int(marker.read_text(encoding="utf-8"))
         assert not psutil.pid_exists(pid) or psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
     assert store.get(job.id).status is JobStatus.FAILED
+
+
+def test_kill_tree_catches_a_child_started_while_stopping(tmp_path: Path) -> None:
+    """Bug seen on CI: a process starting ffmpeg right as we listed its children left that child running."""
+    from rea_desktop.core.worker import kill_tree
+
+    pids = tmp_path / "pids.txt"
+    spawner = (
+        "import subprocess, sys, time\n"
+        "while True:\n"
+        "    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        f"    open({str(pids)!r}, 'a').write(f'{{p.pid}}\\n')\n"
+    )
+    root = subprocess.Popen([sys.executable, "-c", spawner])
+    deadline = time.monotonic() + 20
+    while (not pids.exists() or len(pids.read_text().split()) < 3) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    kill_tree(root.pid, grace_s=3)
+    root.wait(5)
+    time.sleep(0.5)
+    left = [
+        int(x)
+        for x in pids.read_text().split()
+        if psutil.pid_exists(int(x)) and psutil.Process(int(x)).status() != psutil.STATUS_ZOMBIE
+    ]
+    for pid in left:  # do not leave sleepers behind even when the test fails
+        with contextlib.suppress(psutil.Error):
+            psutil.Process(pid).kill()
+    assert not left

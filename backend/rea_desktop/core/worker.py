@@ -178,15 +178,40 @@ def kill_tree(pid: int, grace_s: float = KILL_GRACE_S) -> None:
         root = psutil.Process(pid)
     except psutil.NoSuchProcess:
         return
-    procs = [*root.children(recursive=True), root]
+    # Freeze the tree first: a process that is still starting ffmpeg could otherwise create a child right
+    # after we listed them, and that child would keep running with nobody watching it.
+    procs = _freeze_tree(root)
     for p in procs:
-        with contextlib.suppress(psutil.NoSuchProcess):
+        with contextlib.suppress(psutil.NoSuchProcess, psutil.AccessDenied):
             p.terminate()
+            # POSIX: a stopped process acts on SIGTERM only once it runs again. Windows: terminate ends it
+            # even while suspended, and resuming a process that is already gone is refused.
+            if sys.platform != "win32":
+                p.resume()
     _, alive = psutil.wait_procs(procs, timeout=grace_s)
     for p in alive:
         with contextlib.suppress(psutil.NoSuchProcess):
             p.kill()
     psutil.wait_procs(alive, timeout=grace_s)
+
+
+def _freeze_tree(root: psutil.Process) -> list[psutil.Process]:
+    """Suspend the root and its descendants until no new process appears; children first, root last."""
+    seen: dict[int, psutil.Process] = {}
+    for _ in range(5):
+        try:
+            found = [root, *root.children(recursive=True)]
+        except psutil.NoSuchProcess:
+            break
+        new = [p for p in found if p.pid not in seen]
+        if not new:
+            break
+        for p in new:
+            with contextlib.suppress(psutil.NoSuchProcess, psutil.AccessDenied):
+                p.suspend()
+            seen[p.pid] = p
+    rest = [p for pid, p in seen.items() if pid != root.pid]
+    return [*rest, root]
 
 
 class Worker:
