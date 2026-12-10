@@ -182,9 +182,12 @@ def kill_tree(pid: int, grace_s: float = KILL_GRACE_S) -> None:
     # after we listed them, and that child would keep running with nobody watching it.
     procs = _freeze_tree(root)
     for p in procs:
-        with contextlib.suppress(psutil.NoSuchProcess):
+        with contextlib.suppress(psutil.NoSuchProcess, psutil.AccessDenied):
             p.terminate()
-            p.resume()  # a stopped process only acts on the terminate signal once it runs again
+            # POSIX: a stopped process acts on SIGTERM only once it runs again. Windows: terminate ends it
+            # even while suspended, and resuming a process that is already gone is refused.
+            if sys.platform != "win32":
+                p.resume()
     _, alive = psutil.wait_procs(procs, timeout=grace_s)
     for p in alive:
         with contextlib.suppress(psutil.NoSuchProcess):
