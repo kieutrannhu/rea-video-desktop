@@ -49,9 +49,16 @@ jobs:
 
       - name: Checksums
         run: |
+          set -euo pipefail
           cd dist
+          # each artifact keeps its folders (the Mac one holds dist/ and build/): bring the installers up here
+          find . -mindepth 2 \( -name 'rea-desktop-setup-*-windows-x64.exe' -o -name 'rea-desktop-*-mac-arm64.dmg' \) \
+            -exec mv {} . \;
           ls -l
-          sha256sum rea-desktop-setup-*-windows-x64.exe rea-desktop-*-mac-arm64.dmg | tee SHA256SUMS
+          exe=(rea-desktop-setup-*-windows-x64.exe); dmg=(rea-desktop-*-mac-arm64.dmg)
+          [ ${#exe[@]} -eq 1 ] && [ -f "${exe[0]}" ] || { echo "::error::Windows installer missing"; exit 1; }
+          [ ${#dmg[@]} -eq 1 ] && [ -f "${dmg[0]}" ] || { echo "::error::Mac disk image missing"; exit 1; }
+          sha256sum "${exe[0]}" "${dmg[0]}" | tee SHA256SUMS
 
       - name: Sign SHA256SUMS
         env:
