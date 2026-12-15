@@ -1,13 +1,16 @@
 # Trạng thái dự án rea-desktop
 
-Cập nhật lần cuối: 09/12/2026
+Cập nhật lần cuối: 15/12/2026
 
-**Giai đoạn hiện tại: Bước 6, Lập trình từng chức năng (MVP-B: B1–B3 đã nghiệm thu; B4 bộ cài Windows: file Setup đã build và tự kiểm đạt trên máy Windows của GitHub, chờ thử trên máy Windows thật)**
+**Giai đoạn hiện tại: Bước 6 gần xong (còn thử Windows thật); tài liệu Bước 7–10 đã viết, CHỜ XÁC NHẬN**
 
 ### Tiếp tục từ đây
 
-1. MVP-B đã duyệt (20/11/2026), làm theo thứ tự: **B1** Cài đặt (F8) → **B2** Khởi tạo lần đầu (F9) → **B3** bộ cài Mac (.app + .dmg, chưa ký) → **B4** bộ cài Windows (script PowerShell build trên máy Windows thật, ra .zip) → **B5** kiểm chứng 3 điểm treo của MVP-A (đo mạng, SRT trong CapCut/Premiere, VLM nếu có key).
-2. Quyết định đã chốt: thử Windows bằng máy thật (không dùng GitHub); đóng kèm ffmpeg bản GPL (lõi cần libx264) như chương trình riêng, kèm thông báo giấy phép + link mã nguồn.
+1. Chủ dự án gộp PR #7 (kiểm tra lại cập nhật khi lưu cài đặt, tháo ổ đĩa ảo trên Mac) và PR tài liệu Bước 7–10 (gồm bản sửa telemetry của onnxruntime).
+2. Phát hành bản thử **0.2.0rc3** (`docs/09-release.md`), rồi thử trên **máy Windows thật**: cài, phân tích, MCP, và cập nhật trong app rc.2 → rc.3. Đây là việc chặn còn lại của B4 / F10.
+3. Kiểm chứng nốt MVP-A: mở SRT trong CapCut / Premiere; nhánh VLM nếu chủ dự án muốn (tốn phí); đo mạng trên Windows.
+4. Chủ dự án đọc và xác nhận `docs/07-security.md` (nhất là mục 5: rủi ro còn lại), `08`, `09`, `10`; sao lưu khoá ký bản cập nhật.
+5. Quyết định đã chốt: đóng kèm ffmpeg bản GPL (lõi cần libx264) như chương trình riêng, kèm thông báo giấy phép + link mã nguồn; **không mua chứng chỉ ký số** (15/12/2026).
 
 ### Đối chiếu tiêu chí nghiệm thu MVP-A (PRD mục 6, trên Mac chip Apple)
 
@@ -20,7 +23,7 @@ Cập nhật lần cuối: 09/12/2026
 | 5 | Kế hoạch làm lại | Đạt (tab Kế hoạch làm lại: gom theo cách làm + kế hoạch của lõi có số lượt tạo AI) |
 | 6 | MCP từ Claude chạy trọn luồng | Đạt (chủ dự án thử; test stdio với lõi thật) |
 | 7 | Mở lại app vẫn thấy lịch sử | Đạt |
-| 8 | Không kết nối mạng ngoài tải model khi chưa bật VLM | **Chưa kiểm chứng bằng đo đạc**; theo code: chỉ lõi tải model (URL cố định, có SHA-256) và VLM khi bật |
+| 8 | Không kết nối mạng ngoài tải model khi chưa bật VLM | **Đạt trên Mac sau khi sửa** (đo 15/12/2026): trước khi sửa, onnxruntime gửi telemetry tới Microsoft mỗi lần phân tích; nay tắt, đo lại 0 kết nối. Chưa đo trên Windows. Chi tiết: `docs/08-test-report.md`, mục 4 |
 | 9 | Tên có dấu tiếng Việt, khoảng trắng | Đạt (test tự động + video "Dự án mới (3).mp4" của chủ dự án) |
 
 ## Tổng quan 10 giai đoạn
@@ -33,31 +36,36 @@ Cập nhật lần cuối: 09/12/2026
 | 4 | Giao diện và trải nghiệm | ĐÃ HOÀN THÀNH | `docs/04-ux.md` (bản 1.0), `docs/mockup/index.html` | Duyệt 19/11/2026: thanh bên thu nhỏ được, tab mặc định Các cảnh |
 | 5 | Thiết lập dự án | ĐÃ HOÀN THÀNH | Khung dự án, README, `.env.example`, CI | Duyệt 19/11/2026, đã gộp vào `main`. ruff / pyright / 10 test đạt; MCP qua stdio và cửa sổ app chạy thử được trên Mac. Chưa thử Windows. Chỉ để trên máy |
 | 6 | Lập trình từng chức năng | ĐANG THỰC HIỆN | Code + test + báo cáo từng chức năng | Chức năng 1, 2 đã nghiệm thu (nhánh `feat/job-engine`). Phần 4a (Phân tích / Tiến độ / Lịch sử) đã nghiệm thu 20/11/2026. Phần 4b đã nghiệm thu. Chức năng 3 (MCP + Kết nối AI) đã nghiệm thu 20/11/2026 (chủ dự án thử với Claude thật) trên nhánh `feat/mcp`: 103 test nhanh, 18 test Playwright (sáng + tối), 4 test lõi thật gồm luồng MCP qua stdio |
-| 7 | Bảo mật | CHƯA BẮT ĐẦU (có quy tắc) | `docs/07-security.md` | Nguyên tắc đã ghi trong `.claude/rules/security-privacy.md` |
-| 8 | Kiểm thử toàn hệ thống | CHƯA BẮT ĐẦU | `docs/08-test-report.md` | |
-| 9 | Phát hành | CHƯA BẮT ĐẦU | `docs/09-release.md` | |
-| 10 | Bảo trì và phát triển | CHƯA BẮT ĐẦU | `docs/10-maintenance.md` | |
+| 7 | Bảo mật | CHỜ XÁC NHẬN | `docs/07-security.md` (bản 1.0) | Checklist 22 mục có bằng chứng; tìm và sửa telemetry của onnxruntime; giấy phép có trong bản cài |
+| 8 | Kiểm thử toàn hệ thống | ĐANG THỰC HIỆN | `docs/08-test-report.md` (bản 1.0) | Mac đạt (gồm cập nhật thật rc.1 → rc.2). Còn Windows máy thật, SRT, VLM |
+| 9 | Phát hành | CHỜ XÁC NHẬN | `docs/09-release.md` (bản 1.0) | Quy trình qua GitHub Releases + CI; đã phát hành thử 0.2.0rc1, rc2. Chưa có bản chính thức |
+| 10 | Bảo trì và phát triển | CHỜ XÁC NHẬN | `docs/10-maintenance.md` (bản 1.0) | Lịch việc định kỳ, cập nhật lõi / thư viện, đo mạng, xử lý báo lỗi |
 
 ## Những điều đã biết
 
 - **Lõi phân tích:** rea-video (Apache-2.0), commit `ac47077` (18/11/2026). Cần Python 3.12. Có 3 lỗi đã biết, ghi trong `.claude/rules/upstream-rea-video.md`.
 - **Sản phẩm:** app desktop mã nguồn mở cho người làm video, Mac chip Apple + Windows, có giao diện tiếng Việt và cổng MCP cho Claude / Codex / ChatGPT desktop (thử nghiệm).
 - **Tốc độ đo được (qua hệ thống job, M1 Pro, đã có model):** video 19 giây / 10 cảnh: 87 giây; video 72 giây / 69 cảnh: 3 phút 42 giây.
+- **Nơi phát hành:** GitHub Releases của repo public `kieutrannhu/rea-video-desktop` (trước 09/12/2026 là Google Drive). Bộ cài không ký số; bản cập nhật ký Ed25519.
 - **AI dùng để phát triển:** Claude Code.
 
 ## Câu hỏi còn mở
 
 - Người dùng có ai chỉ dùng ChatGPT (không dùng Claude / Codex) không? (từ PRD, không chặn tiến độ)
-- Có sẵn máy Windows để thử ở MVP-B không? (cần trước MVP-B)
 
 ## Ngoại lệ đã đồng ý
 
+- 15/12/2026: Chủ dự án yêu cầu viết tài liệu Bước 7–10 khi Bước 6 chưa xong hẳn (còn thử Windows thật), để hoàn thiện sản phẩm. Các tài liệu ở trạng thái CHỜ XÁC NHẬN.
+- 15/12/2026: Chủ dự án quyết định **không mua chứng chỉ ký số** (Apple Developer ID, Authenticode). Người dùng tự cho phép mở app lần đầu; hướng dẫn trong ghi chú phát hành.
 - 21/11/2026: Chủ dự án chọn đưa code lên GitHub (repo riêng tư `kieutrannhu/rea-desktop`, nay là `kieutrannhu/rea-video-desktop` (public)) để máy Windows của GitHub tự build bản cài (`.github/workflows/build-windows.yml` chạy `scripts/build_windows.ps1`). CI mới có Windows; macOS vẫn build tay bằng `scripts/build_mac.sh` (máy Mac của GitHub tính phí gấp 10). Bản cài chưa ký số, kèm hướng dẫn bấm qua cảnh báo. Nơi phát hành: Google Drive.
 - 20/11/2026 (tối): Chủ dự án giao cho Claude tự làm chức năng 3 (MCP + Kết nối AI) **không cần duyệt từng bước**, tự kiểm thử thay (dùng Playwright nếu được), mục tiêu là sản phẩm tốt. Claude commit trên nhánh `feat/mcp`, không push, không gộp vào `main`, không sửa file cấu hình Claude thật của chủ dự án. Báo cáo đầy đủ khi chủ dự án quay lại.
 - 19/11/2026: Trong Bước 5, Claude được tự commit 3 mốc (tài liệu + quy tắc; `vendor/rea-video`; khung dự án) khi mỗi mốc kiểm tra đạt, rồi báo lại. Không push. Commit đầu tiên nằm trên `main` (bắt buộc để có lịch sử git); phần còn lại làm trên nhánh `chore/project-setup`.
 
 ## Nhật ký thay đổi trạng thái
 
+- 15/12/2026: Viết `docs/07-security.md`, `08-test-report.md`, `09-release.md`, `10-maintenance.md` (CHỜ XÁC NHẬN). Đo kết nối mạng thật trên Mac: phát hiện **onnxruntime gửi telemetry** tới `mobile.events.data.microsoft.com` mỗi lần phân tích; sửa bằng `ORT_DISABLE_TELEMETRY=1` cho mọi tiến trình, đo lại 0 kết nối. File ghi chú ffmpeg đi kèm bộ cài chuyển sang tiếng Anh. 233 test nhanh đạt.
+- 15/12/2026: **Thử thật cập nhật trong app trên Mac: đạt** (0.2.0rc1 → 0.2.0rc2, app tự thay và mở lại, cài đặt còn nguyên). Tìm ra 2 lỗi nhỏ, sửa ở PR #7: phải bấm "Check now" sau khi bật bản thử; ổ đĩa ảo có lúc không được tháo. Chủ dự án quyết định không mua chứng chỉ ký số.
+- 10/12/2026: Phát hành thử 0.2.0rc1 và 0.2.0rc2 (pre-release) trên GitHub Releases. CI build xong nhưng không tạo được bản nháp (không tìm thấy `.dmg`), nên Claude tạo bản nháp bằng tay với cùng bộ cài, `SHA256SUMS` ký bằng khoá dự án, kiểm lại bằng code của app. Lỗi CI sửa ở PR #6. Sửa lỗi huỷ job để sót ffmpeg vừa sinh ra (PR #5).
 - 10/12/2026: F10 phần U2–U4 (nhánh `feat/in-app-update`): app tự kiểm tra GitHub Releases, báo trên thanh bên, màn Cập nhật có ghi chú phát hành, tải bộ cài + kiểm chữ ký Ed25519 của `SHA256SUMS` + SHA-256, cài rồi tự mở lại (Mac: script thay `.app`; Windows: Inno Setup im lặng `/relaunch=1`); tuỳ chọn tự động cập nhật và nhận bản thử. CI ký `SHA256SUMS`. Phiên bản 0.2.0rc1. Đã thử trên Mac: test nhanh, Playwright, script thay app với `.dmg` giả. Chưa thử vòng cập nhật thật, chưa thử trên Windows.
 - 09/12/2026: PR #1 đã gộp vào `main` (mọi kiểm tra trên GitHub đạt, gồm build-mac lần đầu). Chủ dự án chọn giấy phép **Apache-2.0** cho app (`LICENSE`, `NOTICE`, ghi trong mục Giới thiệu). Test không còn dùng video mẫu của lõi: dùng video chủ dự án cung cấp (`tests/fixtures/sample-ai-fashion.mp4`, 17 giây, 9 cảnh) và một video 60 cảnh tự tạo bằng ffmpeg khi chạy test (đã kiểm: lõi gốc không có bản vá lỗi ngay với video này).
 - 09/12/2026: Theo yêu cầu của chủ dự án: đẩy code lên GitHub (repo đã public), mở PR vào `main`, thêm CI/CD: `build-mac` (máy Mac của GitHub, miễn phí vì repo public) và `build-windows` build + kiểm tra bộ cài; tag `v*` chạy `release` tạo bản phát hành **nháp** kèm hai bộ cài và `SHA256SUMS` (chủ dự án bấm Publish mới phát hành). Đây là phần U1 của F10 trừ chữ ký số. Bộ cài Windows ưu tiên tiếng Anh, tiếng Việt khi Windows dùng tiếng Việt; .dmg có hướng dẫn mở lần đầu bằng cả hai thứ tiếng.

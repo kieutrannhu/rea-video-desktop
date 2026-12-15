@@ -5,7 +5,7 @@
 | macOS 12+ on Apple silicon (M1 or newer) | `rea-desktop-<version>-mac-arm64.dmg` |
 | Windows 10 / 11 (64-bit) | `rea-desktop-setup-<version>-windows-x64.exe` |
 
-The installers are not code-signed yet, so the first launch shows a warning:
+The installers are not code-signed, so the first launch shows a warning (only once; updates installed from inside the app are not blocked again):
 
 - **macOS:** open the app once, click *Done*, then *System Settings → Privacy & Security → Open Anyway*.
 - **Windows:** on "Windows protected your PC", click *More info → Run anyway*.

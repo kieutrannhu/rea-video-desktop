@@ -19,7 +19,9 @@ phiên bản trong `vendor/rea-video`.
 Mọi thứ chạy trên máy bạn. Video, khung hình, âm thanh không bị gửi đi đâu, trừ khi bạn tự bật VLM (tuỳ chọn)
 trong Cài đặt và nhập API key của mình: khi đó khung hình và đoạn video ngắn của video phân tích bằng VLM được
 gửi tới dịch vụ đó. Kết nối mạng duy nhất còn lại là tải model phân tích một lần (khoảng 450 MB, từ github.com
-và modelscope.cn, có kiểm tra SHA-256). Không có telemetry.
+và modelscope.cn, có kiểm tra SHA-256) và kiểm tra cập nhật (chỉ hỏi GitHub bản mới nhất là bản nào; tắt được
+trong Cài đặt). Không có telemetry: tính năng gửi số liệu sử dụng có sẵn trong onnxruntime, một thư viện mà
+phần phân tích dùng, đã được tắt (xem [docs/07-security.md](docs/07-security.md)).
 
 ## Cài đặt
 
@@ -105,7 +107,8 @@ backend/rea_desktop/   code của app (adapters, core, web, mcp, desktop.py, cli
 vendor/rea-video/      lõi phân tích (không sửa; xem vendor/UPSTREAM.md, vendor/PATCHES.md)
 packaging/             spec PyInstaller, bộ cài, ghi chú ffmpeg
 tests/                 pytest
-docs/                  yêu cầu, kiến trúc, dữ liệu, giao diện, trạng thái dự án
+docs/                  yêu cầu, kiến trúc, dữ liệu, giao diện, bảo mật, kiểm thử, phát hành,
+                       bảo trì, trạng thái dự án
 ```
 
 ## Giấy phép

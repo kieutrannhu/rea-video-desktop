@@ -10,6 +10,7 @@ touching the core; IPv6 addresses are still tried afterwards, and IPv6-only netw
 
 from __future__ import annotations
 
+import os
 import socket
 from typing import Any
 
@@ -29,3 +30,16 @@ def prefer_ipv4_first() -> None:
     if not _installed:
         socket.getaddrinfo = _ipv4_first  # type: ignore[assignment]
         _installed = True
+
+
+# onnxruntime (used by the core for OCR, stem separation and sound effects) sends usage events to
+# mobile.events.data.microsoft.com from every process that creates an inference session, also on macOS and
+# with only the CPU provider. Measured on 15/12/2026 (onnxruntime 1.32): one HTTPS connection to an Azure
+# address per analysis. The app promises that nothing leaves the computer unless the user turns on a VLM,
+# so library telemetry is switched off for this process and every child it starts (children inherit it).
+TELEMETRY_OFF = {"ORT_DISABLE_TELEMETRY": "1"}
+
+
+def disable_library_telemetry() -> None:
+    """Call before any library that may phone home is imported (cli.main does it first)."""
+    os.environ.update(TELEMETRY_OFF)
