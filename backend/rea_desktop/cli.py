@@ -245,6 +245,9 @@ def _use_settings_language() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from rea_desktop.core.net import disable_library_telemetry
+
+    disable_library_telemetry()  # first: nothing may leave the computer unless the user turns on a VLM
     from rea_desktop.core.proc import ensure_std_streams, hide_child_windows
 
     ensure_std_streams()  # windowed Windows app: stdout / stderr are None
