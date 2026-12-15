@@ -139,6 +139,24 @@ def test_update_settings_are_saved(setup: tuple[TestClient, Updater, list[str]],
     assert saved == {"check": True, "auto": True, "prerelease": False}
 
 
+def test_saving_update_settings_checks_again_at_once(
+    setup: tuple[TestClient, Updater, list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    c, updater, _ = setup
+    threads: list[Any] = []
+    real = updater.check_soon
+    monkeypatch.setattr(updater, "check_soon", lambda: threads.append(real()) or threads[-1])
+    _post(c, "/settings/updates", "check=1")  # test versions off: rc.2 is not offered
+    threads[-1].join(timeout=5)
+    assert updater.snapshot().status == "current"
+    _post(c, "/settings/updates", "check=1&prerelease=1")
+    assert len(threads) == 2
+    threads[-1].join(timeout=5)
+    assert updater.snapshot().status == "available" and updater.snapshot().release is not None
+    _post(c, "/settings/updates", "")  # checks turned off: no network call
+    assert len(threads) == 2
+
+
 def test_update_screen_without_an_updater(client: TestClient) -> None:
     r = client.get("/update")
     assert r.status_code == 200 and "Chỉ cửa sổ app mới kiểm tra cập nhật" in r.text

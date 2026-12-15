@@ -375,6 +375,12 @@ class Updater:
     def stop(self) -> None:
         self._stop.set()
 
+    def check_soon(self) -> threading.Thread:
+        """Check on a thread now (after the update settings change), instead of at the next daily check."""
+        t = threading.Thread(target=self.check, name="update-recheck", daemon=True)
+        t.start()
+        return t
+
     # ---- downloading ----------------------------------------------------------------------------------
 
     def download(self) -> UpdateState:
