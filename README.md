@@ -20,7 +20,10 @@ pinned in `vendor/rea-video`.
 Everything runs on your computer. Videos, frames and audio never leave it, unless you turn on the optional
 VLM in Settings and enter your own API key: then frames and short clips of the videos you analyze with VLM are
 sent to that service. The only other network use is the one-time download of the analysis models (about
-450 MB, from github.com and modelscope.cn, checked with SHA-256). No telemetry.
+450 MB, from github.com and modelscope.cn, checked with SHA-256) and the update check (asks GitHub which
+version is the newest; can be turned off in Settings). No telemetry: the usage reporting built into
+onnxruntime, a library the analysis uses, is switched off (see [docs/07-security.md](docs/07-security.md), in
+Vietnamese).
 
 ## Install
 
@@ -31,7 +34,7 @@ sent to that service. The only other network use is the one-time download of the
 | macOS 12+ on Apple silicon (M1 or newer) | `rea-desktop-<version>-mac-arm64.dmg`: drag the app into Applications |
 | Windows 10 / 11 (64-bit) | `rea-desktop-setup-<version>-windows-x64.exe`: no administrator rights needed |
 
-The installers are **not code-signed yet**, so the first launch shows a warning:
+The installers are **not code-signed**, so the first launch shows a warning:
 
 - **macOS:** open the app once, click *Done*, then go to *System Settings → Privacy & Security* and click
   *Open Anyway*.
@@ -107,7 +110,8 @@ backend/rea_desktop/   the app (adapters, core, web, mcp, desktop.py, cli.py)
 vendor/rea-video/      analysis core (never edited; see vendor/UPSTREAM.md, vendor/PATCHES.md)
 packaging/             PyInstaller spec, installers, ffmpeg notes
 tests/                 pytest
-docs/                  requirements, architecture, data, UX, project status (in Vietnamese)
+docs/                  requirements, architecture, data, UX, security, test report, release and
+                       maintenance guides, project status (in Vietnamese)
 ```
 
 ## License
