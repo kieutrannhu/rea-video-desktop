@@ -569,6 +569,8 @@ def build_router(ctx: WebContext) -> APIRouter:
         settings.updates.auto = f.get("auto") == "1"
         settings.updates.prerelease = f.get("prerelease") == "1"
         ctx.save_settings(settings)
+        if settings.updates.check and ctx.updater is not None:
+            ctx.updater.check_soon()  # e.g. test versions just turned on: show rc.N now, not tomorrow
         return hx_redirect(request, "/settings?msg=general_saved")
 
     # ---- Update (F10) -------------------------------------------------------------------------------

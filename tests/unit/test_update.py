@@ -278,6 +278,7 @@ def test_mac_helper_script_swaps_the_app_and_reopens() -> None:
     s = upd.MAC_SCRIPT
     assert 'kill -0 "$pid"' in s and "hdiutil attach" in s and 'ditto "$mnt/rea-desktop.app"' in s
     assert 'mv "$old" "$target"' in s  # puts the old app back if the swap fails
+    assert "-force" in s and 'rmdir "$mnt"' in s  # the disk image never stays attached
     assert "-VERYSILENT" not in s and "/VERYSILENT" in upd.WIN_SCRIPT and "relaunch" in upd.WIN_SCRIPT
 
 

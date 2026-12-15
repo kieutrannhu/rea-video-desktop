@@ -199,17 +199,25 @@ MAC_SCRIPT = r"""#!/bin/sh
 # rea-desktop updater: wait for the app to quit, swap the .app for the one in the disk image, reopen it.
 pid="$1"; dmg="$2"; target="$3"; relaunch="$4"
 exec >"$(dirname "$0")/update.log" 2>&1
+say() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
+say "waiting for the app (pid $pid) to quit"
 while kill -0 "$pid" 2>/dev/null; do sleep 0.3; done
 mnt="$(mktemp -d)"
-hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$dmg" || { open "$dmg"; exit 1; }
+say "opening $dmg"
+hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$dmg" >/dev/null || { say "attach failed"; open "$dmg"; exit 1; }
 new="$target.new"; old="$target.old"
 rm -rf "$new" "$old"
 if ditto "$mnt/rea-desktop.app" "$new" && mv "$target" "$old"; then
-  if mv "$new" "$target"; then rm -rf "$old"; else mv "$old" "$target"; fi
+  if mv "$new" "$target"; then rm -rf "$old"; say "app replaced"; else mv "$old" "$target"; say "swap failed, old app kept"; fi
+else
+  say "copy failed, old app kept"
 fi
 rm -rf "$new"
-hdiutil detach "$mnt" -quiet
-[ "$relaunch" = "1" ] && open "$target"
+# Spotlight may still be reading the image: try a few times, then force it
+for i in 1 2 3 4 5; do hdiutil detach "$mnt" -quiet && break; sleep 2; done
+[ -d "$mnt" ] && { hdiutil detach "$mnt" -force -quiet; rmdir "$mnt"; }
+say "disk image closed"
+[ "$relaunch" = "1" ] && { say "reopening the app"; open "$target"; }
 exit 0
 """
 
@@ -374,6 +382,12 @@ class Updater:
 
     def stop(self) -> None:
         self._stop.set()
+
+    def check_soon(self) -> threading.Thread:
+        """Check on a thread now (after the update settings change), instead of at the next daily check."""
+        t = threading.Thread(target=self.check, name="update-recheck", daemon=True)
+        t.start()
+        return t
 
     # ---- downloading ----------------------------------------------------------------------------------
 
