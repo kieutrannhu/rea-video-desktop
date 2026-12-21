@@ -1,3 +1,18 @@
+## What's new in 0.2.0
+
+- **English interface** (default) and Vietnamese, switch in *Settings → Language*.
+- **One-click connection** to Claude Desktop, Claude Code and Codex on the *Connect AI* screen.
+- **In-app updates:** the app tells you when a new version is out; click *Update* and it downloads, checks the
+  signature, installs and reopens. Optional automatic updates in *Settings → Updates*.
+- **Privacy:** the usage reporting built into a library used for analysis (onnxruntime) is now switched off,
+  so nothing leaves your computer unless you turn on a VLM.
+- Stopping an analysis no longer leaves a video tool running in the background; many smaller fixes.
+- Open source under the Apache License 2.0.
+
+**Có gì mới (tiếng Việt):** giao diện tiếng Anh và tiếng Việt; kết nối Claude / Codex một cú bấm; app tự báo
+và cài bản mới (có kiểm tra chữ ký); tắt tính năng gửi số liệu sử dụng của thư viện onnxruntime; huỷ phân
+tích không còn sót tiến trình chạy ngầm; mã nguồn mở Apache-2.0.
+
 ## Download
 
 | | |
