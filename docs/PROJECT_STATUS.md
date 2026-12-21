@@ -1,6 +1,6 @@
 # Trạng thái dự án rea-desktop
 
-Cập nhật lần cuối: 15/12/2026
+Cập nhật lần cuối: 21/12/2026
 
 **Giai đoạn hiện tại: Bước 6 gần xong (còn thử Windows thật); tài liệu Bước 7–10 đã viết, CHỜ XÁC NHẬN**
 
@@ -63,6 +63,7 @@ Cập nhật lần cuối: 15/12/2026
 
 ## Nhật ký thay đổi trạng thái
 
+- 21/12/2026: Chủ dự án báo thử trên Windows đạt và yêu cầu phát hành bản chính thức **0.2.0** (PR đổi phiên bản + ghi chú phát hành "What's new"). Trước đó 15/12/2026 đã phát hành thử 0.2.0rc3; lần này CI tự tạo bản nháp có chữ ký.
 - 15/12/2026: Viết `docs/07-security.md`, `08-test-report.md`, `09-release.md`, `10-maintenance.md` (CHỜ XÁC NHẬN). Đo kết nối mạng thật trên Mac: phát hiện **onnxruntime gửi telemetry** tới `mobile.events.data.microsoft.com` mỗi lần phân tích; sửa bằng `ORT_DISABLE_TELEMETRY=1` cho mọi tiến trình, đo lại 0 kết nối. File ghi chú ffmpeg đi kèm bộ cài chuyển sang tiếng Anh. 233 test nhanh đạt.
 - 15/12/2026: **Thử thật cập nhật trong app trên Mac: đạt** (0.2.0rc1 → 0.2.0rc2, app tự thay và mở lại, cài đặt còn nguyên). Tìm ra 2 lỗi nhỏ, sửa ở PR #7: phải bấm "Check now" sau khi bật bản thử; ổ đĩa ảo có lúc không được tháo. Chủ dự án quyết định không mua chứng chỉ ký số.
 - 10/12/2026: Phát hành thử 0.2.0rc1 và 0.2.0rc2 (pre-release) trên GitHub Releases. CI build xong nhưng không tạo được bản nháp (không tìm thấy `.dmg`), nên Claude tạo bản nháp bằng tay với cùng bộ cài, `SHA256SUMS` ký bằng khoá dự án, kiểm lại bằng code của app. Lỗi CI sửa ở PR #6. Sửa lỗi huỷ job để sót ffmpeg vừa sinh ra (PR #5).

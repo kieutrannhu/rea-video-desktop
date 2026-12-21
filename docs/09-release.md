@@ -115,19 +115,14 @@ Mất hoặc lộ khoá: tạo cặp khoá mới, phát hành bản có khoá c�
 | 0.1.x | 21/11/2026 | Bản thử | Bộ cài đầu tiên (MVP-B), chia sẻ tay qua Google Drive, trước khi có GitHub Releases |
 | 0.2.0rc1 | 10/12/2026 | Bản thử | Có cập nhật trong app. Bản nháp tạo tay (mục 3.1) |
 | 0.2.0rc2 | 10/12/2026 | Bản thử | Sửa huỷ job. Dùng để thử cập nhật rc.1 → rc.2: đạt trên Mac |
-
-Bản tiếp theo (đề xuất `0.2.0rc3`) sẽ có:
-- Tắt telemetry của onnxruntime.
-- Kiểm tra lại cập nhật ngay khi lưu cài đặt.
-- Tháo ổ đĩa ảo sau khi cập nhật trên Mac.
-
-Dùng bản này để thử cập nhật trên Windows (rc.2 → rc.3).
+| 0.2.0rc3 | 15/12/2026 | Bản thử | Tắt telemetry của onnxruntime, kiểm tra lại cập nhật khi lưu cài đặt, tháo ổ đĩa ảo trên Mac. CI tự tạo bản nháp (sau PR #6). Chủ dự án thử trên Windows và báo đạt |
+| 0.2.0 | 21/12/2026 | **Chính thức** | Giống 0.2.0rc3 về chức năng; bản đầu tiên mọi người dùng đều được báo cập nhật (không cần bật bản thử) |
 
 ## 9. Checklist trước khi phát hành bản chính thức đầu tiên (0.2.0)
 
-- [ ] Thử trọn trên máy Windows thật: cài, phân tích, MCP, cập nhật trong app.
+- [x] Thử trên máy Windows thật (chủ dự án báo đạt, 21/12/2026).
 - [ ] Đo kết nối mạng trên Windows.
 - [ ] Chủ dự án xác nhận `docs/07-security.md` và `docs/08-test-report.md`.
 - [ ] Chủ dự án đã sao lưu khoá ký.
 - [ ] Ghi chú phát hành viết cho người dùng cuối, không phải cho người phát triển.
-- [ ] Chủ dự án cho phép phát hành.
+- [x] Chủ dự án cho phép phát hành (21/12/2026).

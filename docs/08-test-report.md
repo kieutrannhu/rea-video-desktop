@@ -14,7 +14,7 @@ Máy Mac dùng để thử: MacBook Pro M1 Pro, 16 GB RAM, macOS 15.7. Máy Wind
 | Test giao diện Playwright (sáng + tối) | Đạt | Chưa chạy |
 | Test lõi thật (phân tích, huỷ, MCP qua stdio) | Đạt | Đạt trong bước tự kiểm của bản cài (CI) |
 | Bản cài: cài, mở, phân tích video mẫu | Đạt (chủ dự án) | Bước tự kiểm trên CI đạt; **chưa thử trên máy thật** |
-| Cập nhật trong app (rc.1 → rc.2) | **Đạt, thử thật** | **Chưa thử** |
+| Cập nhật trong app | **Đạt, thử thật** (rc.1 → rc.2) | Chủ dự án báo **đạt** (21/12/2026, bản rc.3) |
 | Không kết nối mạng ngoài ý muốn | Đạt **sau khi sửa** (mục 4) | Chưa đo |
 | Mở lại / nâng cấp không mất dữ liệu | Đạt | Chưa thử trên máy thật |
 
