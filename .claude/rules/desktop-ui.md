@@ -25,9 +25,10 @@ paths:
 2. Tiến độ: giai đoạn, phần trăm, nút huỷ.
 3. Kết quả: báo cáo, danh sách cảnh, prompt từng cảnh có nút sao chép, file âm thanh và phụ đề, kế hoạch làm lại.
 4. Lịch sử: các job cũ, dung lượng, xoá.
-5. Cài đặt: API key VLM, số job chạy cùng lúc.
+5. Cài đặt: VLM và API key, số job chạy cùng lúc, ngôn ngữ, cập nhật (kiểm tra / tự động / nhận bản thử), dữ liệu, giới thiệu và giấy phép.
 6. Kết nối AI: đoạn cấu hình MCP cho Claude Desktop, Claude Code, Codex; nút sao chép.
 7. Khởi tạo lần đầu: kiểm tra ffmpeg, tải model, thử lại khi lỗi.
+8. Cập nhật: bản đang chạy, bản mới và ghi chú phát hành, tải / cài (F10, `docs/plan-auto-update.md`).
 
 ## Chữ hiển thị
 

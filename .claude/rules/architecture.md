@@ -17,7 +17,7 @@ desktop.py (pywebview)        mcp/ (MCPServer)      cli.py
                        vendor/rea-video (rea_video)
 ```
 
-- Phụ thuộc chỉ đi **từ trên xuống**. `core/` không import `web/` hay `mcp/`. `adapters/` không import `core/`.
+- Phụ thuộc chỉ đi **từ trên xuống**. `core/` không import `web/` hay `mcp/`. `adapters/` không import `core/`, trừ `core/models.py` (kiểu dữ liệu mà adapter trả về).
 - `web/` và `mcp/` là hai "cửa" mỏng, cùng gọi vào `core/`. Một tính năng có ở cả giao diện lẫn MCP thì viết logic **một lần** trong `core/`.
 - `adapters/` là chỗ duy nhất `import rea_video`. Nó đổi dữ liệu của lõi (dict, file trong thư mục kết quả) thành kiểu dữ liệu của app (Pydantic model trong `core/models.py`).
 
