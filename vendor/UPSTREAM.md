@@ -13,6 +13,7 @@
 | Ngày | Commit | Lý do | Ảnh hưởng tới app |
 |---|---|---|---|
 | 19/11/2026 | `ac47077` | Đưa vào lần đầu (Bước 5) | Cần Python 3.12; 3 lỗi đã biết, xem `PATCHES.md` |
+| 09/12/2026 | `ac47077` (không đổi) | Xoá `docs/cases/` (video mẫu chưa rõ quyền), chủ dự án đồng ý | Không: app và test không dùng |
 
 ## Ghi chú
 

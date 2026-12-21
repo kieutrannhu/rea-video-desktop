@@ -20,15 +20,16 @@ Tài liệu đã duyệt là nguồn chính thức: `docs/01-prd.md` (yêu cầu
 ```
 vendor/rea-video/        lõi phân tích, git subtree, CỐ ĐỊNH phiên bản, không sửa
 backend/rea_desktop/     gói Python của app
-  adapters/              chỗ DUY NHẤT được import rea_video (rea.py, patches.py)
-  core/                  job, worker, SQLite, cài đặt, tải model, gọi tiến trình con
+  adapters/              chỗ DUY NHẤT được import rea_video (rea.py, patches.py, review.py, result.py…)
+  core/                  job, worker, SQLite, cài đặt, tải model, cập nhật app, gọi tiến trình con
   web/                   FastAPI + template HTML (Jinja2) + htmx + CSS
   mcp/                   MCP server (MCPServer): khai báo tool cho AI
   desktop.py             mở cửa sổ pywebview, chạy web server nội bộ
-  cli.py                 điểm vào: `app` (mặc định), `mcp`, `analyze`
-packaging/               PyInstaller spec, script lấy ffmpeg
+  cli.py                 điểm vào: `app` (mặc định), `mcp`, `analyze`, `info`
+packaging/               PyInstaller spec, bộ cài Inno Setup (Windows), script build ffmpeg, ghi chú phát hành
 tests/                   pytest; video mẫu ngắn trong tests/fixtures/
-scripts/                 script tiện ích cho dev
+scripts/                 script build bộ cài, tiện ích cho dev
+.github/workflows/       CI (ci), build bộ cài (build-mac, build-windows), phát hành (release)
 docs/                    tài liệu theo từng giai đoạn + PROJECT_STATUS.md
 ```
 
@@ -47,7 +48,7 @@ Thư mục nào chưa có thì tạo đúng theo cấu trúc trên. Muốn đổ
 | Giao diện | FastAPI + Jinja2 + htmx + CSS thuần | Không Node, không bước build |
 | MCP | thư viện `mcp` 2.x chính thức (`MCPServer`, trước đây tên FastMCP) | stdio |
 | Lịch sử, job | SQLite (`sqlite3` có sẵn) | chế độ WAL |
-| Đóng gói | PyInstaller (onedir) + ffmpeg static | build riêng trên từng hệ điều hành |
+| Đóng gói | PyInstaller (onedir) + ffmpeg static; `.dmg` (Mac), Inno Setup `.exe` (Windows) | build trên GitHub Actions, riêng từng hệ điều hành; không ký số (quyết định 15/12/2026) |
 
 Muốn thêm thư viện mới thì nêu lý do và hỏi trước, nhất là thư viện có phần native hoặc nặng.
 
@@ -61,6 +62,7 @@ uv run pytest -q
 uv run rea-desktop                          # mở app desktop
 uv run rea-desktop analyze <video>          # phân tích không qua giao diện
 uv run rea-desktop mcp                      # MCP server qua stdio
+uv run rea-desktop info                     # phiên bản, thư mục dữ liệu
 ```
 
 ## Quy tắc chi tiết

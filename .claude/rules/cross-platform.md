@@ -22,12 +22,12 @@ App phải chạy trên **macOS 12+ chip Apple (M1 trở lên)** và **Windows 1
 
 ## Đóng gói
 
-- Backend đóng gói bằng PyInstaller chế độ **onedir** (khởi động nhanh hơn onefile, ít bị antivirus chặn hơn). Spec ở `packaging/backend.spec`.
+- Backend đóng gói bằng PyInstaller chế độ **onedir** (khởi động nhanh hơn onefile, ít bị antivirus chặn hơn). Spec ở `packaging/rea-desktop.spec`. macOS ra `.app` trong `.dmg`; Windows ra bộ cài Inno Setup `.exe` (`packaging/rea-desktop.iss`, không cần quyền Admin, tự cài WebView2 khi thiếu).
 - Build trên đúng hệ điều hành đích (GitHub Actions: `macos-15` cho arm64; `macos-14` đã bị GitHub ngừng, `windows-latest`). Không cross-compile.
 - pywebview trên Windows cần đóng gói kèm `pythonnet` (`Python.Runtime.dll`); kiểm tra bản đóng gói mở được cửa sổ trên máy Windows sạch.
-- Gói OCR của lõi kéo theo `opencv-python` có GUI, xung đột với `opencv-python-headless`. Khi build phải gỡ bản GUI rồi cài lại bản headless, và có bước kiểm tra trong CI.
+- Gói OCR của lõi kéo theo `opencv-python` có GUI, xung đột với `opencv-python-headless`. `pyproject.toml` loại hẳn bản GUI bằng `override-dependencies`, và CI có bước kiểm tra chỉ còn bản headless.
 - Model AI **không** nhét vào bộ cài; tải lần đầu chạy (xem `upstream-rea-video.md`).
-- macOS: ký bằng Developer ID, bật hardened runtime, notarize. Windows: ký Authenticode. Chưa có chứng chỉ thì ghi rõ trong ghi chú phát hành là bản chưa ký.
+- Ký số: chủ dự án quyết định **không mua chứng chỉ** (15/12/2026). macOS ký ad-hoc (bắt buộc để chạy trên chip Apple), Windows không ký; ghi chú phát hành ghi rõ bản không ký và cách mở lần đầu. Bản cập nhật trong app được bảo vệ bằng chữ ký Ed25519 của `SHA256SUMS` (`docs/09-release.md`). Nếu sau này mua chứng chỉ: Developer ID + hardened runtime + notarize cho macOS, Authenticode cho Windows.
 
 ## Kiểm tra
 

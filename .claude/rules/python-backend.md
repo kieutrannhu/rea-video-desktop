@@ -33,11 +33,11 @@ paths:
 ## Tiến trình con
 
 - Gọi `subprocess.run([...], check=True)` với **danh sách đối số**, không bao giờ `shell=True`.
-- Đường dẫn ffmpeg / ffprobe lấy từ `core/tools.py` (bản đóng kèm trước, rồi mới đến PATH), không gọi tên trần `"ffmpeg"`.
+- Đường dẫn ffmpeg / ffprobe lấy từ `core/proc.py` (`ffmpeg_dir()`: bản đóng kèm, rồi biến `REA_DESKTOP_FFMPEG`, rồi PATH), không gọi tên trần `"ffmpeg"`.
 - Trên Windows, tiến trình con phải tạo với `creationflags=subprocess.CREATE_NO_WINDOW` để không nháy cửa sổ console. Dùng hàm tiện ích chung trong `core/proc.py`.
 - Luôn đặt `timeout` hợp lý cho lệnh không phải phân tích dài.
 
 ## Bất đồng bộ
 
-- `web/` và `mcp/` viết `async`. Việc nặng (CPU, ffmpeg) không chạy trong event loop: đẩy vào worker job hoặc `asyncio.to_thread` nếu ngắn.
-- Không dùng biến toàn cục có trạng thái thay đổi; trạng thái dùng chung đi qua đối tượng `AppContext` tạo một lần khi khởi động.
+- `web/` viết `async`. Tool MCP viết dạng hàm thường (thư viện `mcp` tự chạy chúng ngoài event loop). Việc nặng (CPU, ffmpeg) không chạy trong event loop: đẩy vào worker job hoặc `asyncio.to_thread` nếu ngắn.
+- Không dùng biến toàn cục có trạng thái thay đổi; trạng thái dùng chung đi qua đối tượng tạo một lần khi khởi động: `WebContext` (`web/context.py`) cho giao diện, `build_server(...)` cho MCP. Ngoại lệ có chủ đích: các công tắc cấp tiến trình trong `core/net.py` và `core/proc.py` (ưu tiên IPv4, tắt telemetry thư viện, ẩn cửa sổ console).

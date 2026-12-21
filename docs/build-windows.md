@@ -1,10 +1,12 @@
 # Build và kiểm tra bản Windows (dành cho chủ dự án)
 
+> **Bình thường không cần làm theo bài này.** Từ 12/2026, GitHub Actions tự build và tự kiểm tra bộ cài Windows (workflow `build-windows` và `release`; quy trình ở `docs/09-release.md`). Chỉ dùng bài này khi cần build hoặc gỡ lỗi trên một máy Windows thật.
+
 Làm trên máy Windows 10/11 64-bit, còn trống khoảng 10 GB, có mạng. Mất khoảng 30–40 phút, phần lớn là máy tự chạy.
 
 ## 1. Chép mã nguồn sang máy Windows
 
-Trên Mac, Claude đã tạo file `packaging/dist/rea-desktop-src-<phiên bản>.zip`. Chép file này sang máy Windows (USB, Google Drive…), rồi:
+Cách dễ nhất: tải mã nguồn từ GitHub (trang repo → **Code** → **Download ZIP**, hoặc `git clone https://github.com/kieutrannhu/rea-video-desktop.git`). Hoặc trên Mac chạy `scripts/pack_source.py` để tạo `packaging/dist/rea-desktop-src-<phiên bản>.zip` rồi chép sang máy Windows. Sau đó:
 
 1. Chuột phải file zip → **Extract All…** → chọn thư mục ngắn, ví dụ `C:\dev`. Bạn sẽ có `C:\dev\rea-desktop`.
 2. Nên dùng đường dẫn ngắn như trên: Windows giới hạn độ dài đường dẫn, để sâu trong Downloads dễ gặp lỗi khi build.
@@ -46,10 +48,10 @@ Cuối file có phần `SUMMARY`, liệt kê từng bước `PASS` (đạt) ho�
 
 ## 4. Thử bằng tay (sau khi báo cáo đạt)
 
-Bản cài nằm ở `packaging\dist\rea-desktop-<phiên bản>-windows-x64.zip`. Giải nén ra chỗ khác (ví dụ `C:\Apps`), làm theo file `MO_LAN_DAU.txt` bên trong, rồi thử:
+Bộ cài nằm ở `packaging\dist\rea-desktop-setup-<phiên bản>-windows-x64.exe`. Bấm đúp để cài (xem `docs/huong-dan-cai-dat-windows.md`), rồi thử:
 
-1. Mở app bằng cách bấm đúp `rea-desktop.exe`.
+1. Mở app từ menu Start hoặc biểu tượng ngoài Desktop.
 2. Phân tích một video khoảng 1 phút. Trong lúc chạy, **để ý xem có cửa sổ đen nào nháy lên không**.
 3. Bắt đầu phân tích một video khác rồi bấm **Huỷ**. Mở Task Manager (Ctrl+Shift+Esc), kiểm tra không còn `ffmpeg.exe` chạy sau vài giây.
-4. Vào **Kết nối AI** → thêm vào Claude Desktop → khởi động lại Claude Desktop → hỏi Claude "phân tích video <đường dẫn>".
+4. Vào **Kết nối AI** (*Connect AI*) → bấm **Kết nối** ở dòng Claude Desktop → khởi động lại Claude Desktop → hỏi Claude "phân tích video <đường dẫn>".
 5. Vào **Cài đặt** → nhập API key VLM → **Kiểm tra kết nối** (chỉ nếu bạn muốn thử VLM trên Windows).

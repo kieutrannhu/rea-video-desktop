@@ -3,7 +3,7 @@ rea-desktop: CÀI ĐẶT VÀ MỞ LẦN ĐẦU (Mac chip Apple)
 1. Kéo biểu tượng rea-desktop vào thư mục Applications (cửa sổ này có sẵn lối tắt).
 2. Mở Applications, bấm đúp rea-desktop.
 
-Bản này chưa được ký bằng chứng chỉ Apple Developer, nên lần đầu macOS sẽ chặn
+Bản này không được ký bằng chứng chỉ Apple Developer, nên lần đầu macOS sẽ chặn
 ("không thể mở vì không xác minh được nhà phát triển" hoặc "Apple không thể kiểm tra..."). Cách mở:
 
    a. Bấm "Xong" / "Huỷ" trên thông báo đó.
