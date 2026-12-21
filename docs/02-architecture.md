@@ -4,6 +4,16 @@ Phiên bản: 1.0, 19/11/2026
 Trạng thái: **ĐÃ DUYỆT** (19/11/2026), lỗi lấy khung hình xử lý theo phương án A
 Dựa trên: `docs/01-prd.md` bản 1.0
 
+## Ghi chú sau khi duyệt (cập nhật 21/12/2026, bản app 0.2.0)
+
+Phần dưới là bản đã duyệt, giữ nguyên. Những điểm thực tế đã khác:
+
+- **Dịch vụ ngoài:** thêm GitHub Releases API để kiểm tra và tải bản cập nhật app (F10, `core/update.py`); bộ cài được kiểm chữ ký Ed25519 trước khi cài.
+- **Đóng gói:** macOS ra `.dmg`, Windows ra bộ cài Inno Setup `.exe`; cả hai build trên GitHub Actions (`.github/workflows/`). Không ký số.
+- **Bản vá lúc chạy** (phương án A) nằm ở `adapters/patches.py`. Chỗ duy nhất import `rea_video` là cả gói `adapters/` (`rea.py`, `patches.py`, `review.py`, `result.py`, `models.py`, `corelock.py`), không chỉ `rea.py`.
+- **Gọi lõi:** app gọi thẳng hàm Python của lõi (`decompose(use_vlm=…)`, `rea_video.review.apply_answers`), không qua CLI `--vlm` / `apply-review`.
+- **Telemetry thư viện:** `core/net.py` tắt telemetry của onnxruntime cho mọi tiến trình (`ORT_DISABLE_TELEMETRY=1`, 15/12/2026).
+
 ## 1. Tóm tắt một câu
 
 Một chương trình Python duy nhất, mở một **cửa sổ desktop** hiển thị giao diện, đồng thời làm **cổng MCP** cho Claude / Codex. Mọi việc phân tích do lõi rea-video làm, chạy trên máy người dùng.

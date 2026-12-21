@@ -4,6 +4,14 @@ Phiên bản: 1.0, 19/11/2026
 Trạng thái: **ĐÃ DUYỆT** (19/11/2026): xoá job chuyển vào Thùng rác; video trùng thì hỏi người dùng
 Dựa trên: `docs/01-prd.md` 1.0, `docs/02-architecture.md` 1.0
 
+## Ghi chú sau khi duyệt (cập nhật 21/12/2026, bản app 0.2.0)
+
+Phần dưới là bản đã duyệt, giữ nguyên. Những điểm thực tế đã khác:
+
+- **`settings.json`** có thêm `ui_language` (`en` / `vi`, mặc định `en`) và nhóm `updates` (`check`, `auto`, `prerelease`). File cũ thiếu các trường này vẫn đọc được (điền giá trị mặc định).
+- **Thông điệp lỗi** của job hiển thị theo ngôn ngữ giao diện (dịch lại theo `error_code` khi hiển thị), không cố định tiếng Việt.
+- **Thư mục cache** có thêm `updates/<phiên bản>/` (bộ cài tải về, giữ một bản trước) và `update.log`.
+
 ## 1. Nguyên tắc
 
 - App lưu **ít nhất có thể** trong database. Kết quả phân tích của lõi rea-video (báo cáo, ảnh, âm thanh, `VIDEO.md`…) giữ nguyên dạng **file trong thư mục của từng job**; database chỉ giữ thông tin để quản lý và hiển thị lịch sử.
@@ -59,12 +67,12 @@ Một dòng cho mỗi lần phân tích (hoặc tách âm thanh).
 | `started_at` | TEXT | không | |
 | `finished_at` | TEXT | không | |
 | `progress` | REAL | có | 0 đến 1 (CHECK), mặc định 0 |
-| `stage` | TEXT | không | Giai đoạn đang chạy (`shots`, `stems`, `ocr`, `classify`, `report`…) |
+| `stage` | TEXT | không | Giai đoạn đang chạy (`starting`, `shots`, `stems`, `text`, `classify`, `speech`, `report`) |
 | `worker_pid` | INTEGER | không | Tiến trình đang chạy job |
 | `heartbeat_at` | TEXT | không | Worker cập nhật mỗi 5 giây khi đang chạy |
 | `cancel_requested` | INTEGER | có | 0/1, mặc định 0. Tiến trình nào cũng đặt được; worker đang chạy job sẽ đọc và dừng |
 | `error_code` | TEXT | không | Mã lỗi cố định (`ffmpeg_missing`, `video_unreadable`, `core_failed`…) |
-| `error_message` | TEXT | không | Thông điệp tiếng Việt dễ hiểu |
+| `error_message` | TEXT | không | Thông điệp dễ hiểu (hiển thị theo ngôn ngữ giao diện) |
 | `shot_count` | INTEGER | không | Số cảnh, điền khi xong |
 | `made_summary` | TEXT | không | JSON tỉ lệ theo thời lượng, ví dụ `{"live_action":0.83,"screen_capture":0.12}`, để hiện trong lịch sử |
 | `vlm_used` | INTEGER | có | 0/1: lần chạy có dùng VLM thật không (lấy từ kết quả của lõi, không phải từ tuỳ chọn) |
@@ -144,7 +152,7 @@ Dữ liệu của app **tạo lại được**: kết quả phân tích có th�
 ## 7. Nâng cấp cấu trúc (migration)
 
 - Phiên bản cấu trúc lưu bằng `PRAGMA user_version`. Bản đầu là `1`.
-- Mỗi lần đổi cấu trúc là một hàm đánh số trong `core/migrations.py` (`migrate_1_to_2`…), chạy lần lượt khi app khởi động, trong một giao dịch.
+- Mỗi lần đổi cấu trúc là một hàm trong bảng `MIGRATIONS` của `core/db.py` (`MIGRATIONS[n]` nâng từ bản n lên n+1), chạy lần lượt khi app khởi động, trong một giao dịch.
 - Trước khi chạy: sao lưu `jobs.db` (mục 6). Lỗi giữa chừng thì huỷ giao dịch, giữ nguyên dữ liệu, báo người dùng.
 - **Chỉ nâng, không hạ.** Database mới hơn app (người dùng cài lại bản cũ) thì app báo rõ "cần bản app mới hơn", không mở và không ghi.
 - Chỉ thêm cột / bảng; không xoá hay đổi tên cột đang dùng trong cùng một lần nâng cấp.

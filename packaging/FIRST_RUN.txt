@@ -3,7 +3,7 @@ rea-desktop: INSTALL AND FIRST LAUNCH (Mac with Apple silicon)
 1. Drag the rea-desktop icon into the Applications folder (a shortcut is in this window).
 2. Open Applications and double-click rea-desktop.
 
-This build is not signed with an Apple Developer certificate yet, so the first time macOS blocks it
+This build is not signed with an Apple Developer certificate, so the first time macOS blocks it
 ("cannot be opened because the developer cannot be verified" or "Apple could not verify..."). To open it:
 
    a. Click "Done" / "Cancel" on that message.

@@ -1,19 +1,19 @@
 # Kế hoạch F10: cập nhật app
 
-Trạng thái: **đã duyệt hướng đi (09/12/2026)**. U1 xong (PR #1). U2–U4 viết ngày 10/12/2026 (PR #3). Thử thật rc.1 → rc.2 trên **Mac: đạt** (15/12/2026); **Windows: chưa thử**. Quy trình phát hành: `docs/09-release.md`.
+Trạng thái: **đã làm xong, phát hành trong 0.2.0 (21/12/2026)**. Hướng đi duyệt 09/12/2026. U1 xong (PR #1). U2–U4 viết ngày 10/12/2026 (PR #3). Thử thật: **Mac đạt** (rc.1 → rc.2, 15/12/2026); **Windows đạt** (bản rc.3, chủ dự án báo 21/12/2026). Quy trình phát hành: `docs/09-release.md`.
 
 Khác với bản đầu của kế hoạch: bản thử (`-rc`) **không** bị bỏ qua hẳn, mà chỉ hiện cho người bật "Nhận cả bản thử" trong Cài đặt. Khoá ký: khoá bí mật trong GitHub Secret `UPDATE_SIGNING_KEY` và một bản sao trên máy chủ dự án (`~/.rea-desktop-release/`, ngoài repo); khoá công khai nằm trong `core/update.py`.
 
 ## Quyết định của chủ dự án (09/12/2026)
 
-1. Bộ cài đặt ở **GitHub Releases của repo `rea-desktop`**; repo sẽ chuyển sang public.
+1. Bộ cài đặt ở **GitHub Releases của repo `rea-video-desktop`** (trước tên là `rea-desktop`; đã public).
 2. Mặc định: app **báo có bản mới**, người dùng bấm **"Cập nhật"** một lần là xong.
 3. Có tuỳ chọn **"Tự động cập nhật"** trong Cài đặt (tắt sẵn): bật lên thì app tự tải ngầm, và cài khi người dùng đóng app (hoặc lần mở sau), không cần bấm.
 
 ## Luồng
 
-1. **Phát hành.** Chủ dự án gắn tag `vX.Y.Z`. CI build bộ cài Mac (`.dmg`, máy `macos-15`) và Windows (`.exe`), tạo bản phát hành **nháp** kèm `SHA256SUMS` và chữ ký số `SHA256SUMS.sig`. Chủ dự án bấm **Publish** thì bản đó mới tới người dùng. Tag có `-rc` là bản thử, app bỏ qua.
-2. **Kiểm tra.** Khi mở app và mỗi 24 giờ, app hỏi `api.github.com/repos/<owner>/rea-video-desktop/releases/latest`. Không gửi dữ liệu người dùng. Có công tắc tắt kiểm tra trong Cài đặt. Lỗi mạng thì im lặng thử lại lần sau.
+1. **Phát hành.** Chủ dự án gắn tag `vX.Y.Z`. CI build bộ cài Mac (`.dmg`, máy `macos-15`) và Windows (`.exe`), tạo bản phát hành **nháp** kèm `SHA256SUMS` và chữ ký số `SHA256SUMS.sig`. Chủ dự án bấm **Publish** thì bản đó mới tới người dùng. Tag có hậu tố (`-rc.N`) thành bản thử (pre-release): app chỉ báo cho người bật "Nhận cả bản thử".
+2. **Kiểm tra.** Khi mở app và mỗi 24 giờ, app hỏi `api.github.com/repos/kieutrannhu/rea-video-desktop/releases?per_page=20` (lấy danh sách để chọn được cả bản thử khi người dùng bật). Không gửi dữ liệu người dùng. Có công tắc tắt kiểm tra trong Cài đặt. Lỗi mạng thì im lặng thử lại lần sau.
 3. **Báo.** Thanh bên hiện "Có bản mới X.Y.Z". Màn hình Cập nhật hiện ghi chú phát hành (markdown, tắt HTML) và nút "Cập nhật".
 4. **Tải và kiểm tra.** Tải bộ cài đúng hệ điều hành vào thư mục cache của app, có thanh tiến độ. Kiểm tra chữ ký Ed25519 của `SHA256SUMS` bằng khoá công khai nhúng trong app, rồi kiểm tra SHA-256 của bộ cài. Sai thì xoá file, báo lỗi, không cài.
 5. **Cài.** Không cài khi đang có video phân tích (chờ xong).
@@ -28,15 +28,16 @@ Khác với bản đầu của kế hoạch: bản thử (`-rc`) **không** bị
 | U1 | CI build Mac + tạo bản phát hành nháp có `SHA256SUMS` và chữ ký | Repo public thì máy Mac của GitHub miễn phí. Khoá bí mật để ký lưu trong GitHub Secrets, khoá công khai nhúng vào app |
 | U2 | Kiểm tra bản mới + báo trên thanh bên + màn Cập nhật + công tắc trong Cài đặt | Test bằng server giả, không gọi GitHub thật |
 | U3 | Tải, kiểm tra chữ ký và SHA-256 | Dùng `cryptography` (đã có trong môi trường, ghi thành phụ thuộc trực tiếp) |
-| U4 | Tự cài trên Windows và Mac + tuỳ chọn tự động cập nhật | Thử thật một vòng 0.1.x → 0.2.0 trên cả hai máy |
+| U4 | Tự cài trên Windows và Mac + tuỳ chọn tự động cập nhật | Đã thử thật: Mac rc.1 → rc.2 (15/12/2026), Windows bản rc.3 (chủ dự án báo đạt, 21/12/2026) |
 
-## Cần xong trước khi chuyển repo sang public
+## Việc trước khi chuyển repo sang public (repo đã public 09/12/2026)
 
-- Chọn giấy phép (đề xuất Apache-2.0) và đổi `license` trong `pyproject.toml`.
-- Email tác giả của các commit (đang là email công ty): giữ hay viết lại lịch sử.
-- Ghi chú nội bộ trong `docs/01-prd.md`, `docs/PROJECT_STATUS.md`: đã viết lại theo cách nói chung (09/12/2026); lịch sử git giữ nguyên.
-- Video mẫu trong `vendor/rea-video/docs/cases/`: test đã chuyển sang video riêng và thư mục này đã được xoá (09/12/2026).
-- README tiếng Anh, CONTRIBUTING, SECURITY.
+- [x] Giấy phép Apache-2.0 (`LICENSE`, `NOTICE`, `pyproject.toml`).
+- [x] Email tác giả: giữ lịch sử cũ, từ 09/12/2026 dùng email noreply của GitHub.
+- [x] Ghi chú nội bộ trong `docs/01-prd.md`, `docs/PROJECT_STATUS.md` viết lại theo cách nói chung; lịch sử git giữ nguyên.
+- [x] Video mẫu trong `vendor/rea-video/docs/cases/` đã xoá; test dùng video riêng.
+- [x] README tiếng Anh (`README.md`) và tiếng Việt (`README.vi.md`).
+- [ ] `CONTRIBUTING.md`, `SECURITY.md` (cách báo lỗ hổng bảo mật): **chưa có**.
 
 ## Rủi ro
 

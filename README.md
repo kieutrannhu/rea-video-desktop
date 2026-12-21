@@ -27,7 +27,7 @@ Vietnamese).
 
 ## Install
 
-> Installers will be published on the [Releases page](https://github.com/kieutrannhu/rea-video-desktop/releases).
+> Download the installers from the [latest release](https://github.com/kieutrannhu/rea-video-desktop/releases/latest).
 
 | | |
 |---|---|
@@ -88,7 +88,7 @@ arguments, 130 cancelled. Set `REA_DESKTOP_DATA_DIR` to try things without touch
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
 uv run pytest -q                           # fast tests
-uv run pytest -m slow -q                   # runs the real core on sample videos, incl. MCP over stdio (~9 min)
+uv run pytest -m slow -q                   # runs the real core on sample videos, incl. MCP over stdio (~6 min)
 uv run pytest -m e2e -q -p no:playwright   # Playwright drives Chrome through every screen, light + dark
 ```
 
@@ -99,8 +99,10 @@ uv run pytest -m e2e -q -p no:playwright   # Playwright drives Chrome through ev
 - Windows: `scripts/build_windows.ps1` on a Windows PC; see [docs/build-windows.md](docs/build-windows.md).
 - GitHub Actions: `build-mac` and `build-windows` build and check each installer (Actions tab → *Run
   workflow*). Pushing a version tag (`git tag v0.2.0 && git push origin v0.2.0`) runs `release`, which builds
-  both and creates a **draft** release with the installers and `SHA256SUMS`; it reaches users only after
-  someone clicks *Publish release*.
+  both and creates a **draft** release with the installers, `SHA256SUMS` and its signature
+  (`SHA256SUMS.sig`, checked by the in-app updater); it reaches users only after someone clicks *Publish
+  release*. Tags with a suffix (`v0.3.0-rc.1`) become pre-releases, offered only to users who turn on test
+  versions. The full process is in [docs/09-release.md](docs/09-release.md) (in Vietnamese).
 
 ## Project layout
 

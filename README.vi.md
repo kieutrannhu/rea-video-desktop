@@ -25,7 +25,7 @@ phần phân tích dùng, đã được tắt (xem [docs/07-security.md](docs/07
 
 ## Cài đặt
 
-> Bộ cài sẽ được đăng ở trang [Releases](https://github.com/kieutrannhu/rea-video-desktop/releases).
+> Tải bộ cài ở [bản phát hành mới nhất](https://github.com/kieutrannhu/rea-video-desktop/releases/latest).
 
 | | |
 |---|---|
@@ -86,7 +86,7 @@ huỷ. Muốn thử mà không đụng lịch sử thật: đặt `REA_DESKTOP_D
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
 uv run pytest -q                           # test nhanh
-uv run pytest -m slow -q                   # chạy lõi thật trên video mẫu, gồm cả MCP qua stdio (~9 phút)
+uv run pytest -m slow -q                   # chạy lõi thật trên video mẫu, gồm cả MCP qua stdio (~6 phút)
 uv run pytest -m e2e -q -p no:playwright   # Playwright điều khiển Chrome qua mọi màn hình, sáng + tối
 ```
 
@@ -97,7 +97,9 @@ uv run pytest -m e2e -q -p no:playwright   # Playwright điều khiển Chrome q
 - Windows: chạy `scripts/build_windows.ps1` trên máy Windows; xem [docs/build-windows.md](docs/build-windows.md).
 - GitHub Actions: `build-mac` và `build-windows` tự build và kiểm tra từng bộ cài (tab Actions → *Run
   workflow*). Đẩy một tag phiên bản (`git tag v0.2.0 && git push origin v0.2.0`) sẽ chạy `release`: build cả
-  hai và tạo bản phát hành **nháp** kèm bộ cài và `SHA256SUMS`; người dùng chỉ thấy sau khi bấm *Publish release*.
+  hai và tạo bản phát hành **nháp** kèm bộ cài, `SHA256SUMS` và chữ ký của nó (`SHA256SUMS.sig`, app kiểm
+  tra khi tự cập nhật); người dùng chỉ thấy sau khi bấm *Publish release*. Tag có hậu tố (`v0.3.0-rc.1`) là
+  bản thử, chỉ báo cho người bật nhận bản thử. Quy trình đầy đủ: [docs/09-release.md](docs/09-release.md).
 
 ## Cấu trúc
 

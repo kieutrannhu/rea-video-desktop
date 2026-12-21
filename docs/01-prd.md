@@ -3,6 +3,16 @@
 Phiên bản: 1.0, 19/11/2026
 Trạng thái: **ĐÃ DUYỆT** (19/11/2026), đồng ý chia MVP-A / MVP-B
 
+## Ghi chú sau khi duyệt (cập nhật 21/12/2026, bản app 0.2.0)
+
+Phần dưới là bản đã duyệt, giữ nguyên. Những điểm thực tế đã khác:
+
+- **Ngôn ngữ giao diện (09/12/2026):** tiếng Anh (mặc định) và tiếng Việt, đổi trong Cài đặt. MCP trả lời AI bằng tiếng Anh.
+- **F10 Cập nhật app** (thêm 09/12/2026, phát hành trong 0.2.0): ngoài tải model lần đầu, app còn hỏi GitHub để kiểm tra và tải bản cập nhật (tắt được trong Cài đặt). Tiêu chí 8 vì vậy hiểu là: "không kết nối nào ngoài tải model, kiểm tra / tải cập nhật, và VLM khi bật". Đo thật: `docs/08-test-report.md`, mục 4.
+- **F9:** model tải lần đầu khoảng **450 MB** (không phải 400 MB).
+- **Phát hành:** bộ cài trên GitHub Releases của repo public `kieutrannhu/rea-video-desktop`, không ký số (quyết định 15/12/2026), mã nguồn mở Apache-2.0.
+- **Câu hỏi còn mở ở mục 9:** đã trả lời. Chia MVP-A / MVP-B đã duyệt; có máy Windows để thử (CI + máy thật của chủ dự án); ChatGPT desktop để ở mức thử nghiệm.
+
 ## 1. Vấn đề cần giải quyết
 
 Người làm video (nhà sáng tạo nội dung, đội sản xuất nhỏ) thường cần học hỏi và làm lại các video hay (quảng cáo, video viral, video AI). Hiện việc này làm thủ công: xem đi xem lại, đoán cách quay, tự viết prompt, tự tách nhạc và phụ đề. Tốn thời gian và dễ đoán sai.
